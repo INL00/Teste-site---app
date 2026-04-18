@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nardy Luz — Engenharia e Projetos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800;900&family=Lora:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        rgb(13, 13, 13);
+      --gold:      rgb(250, 179, 39);
+      --teal:      rgb(63, 158, 162);
+      --mid:       rgb(77, 77, 77);
+      --light:     rgb(200, 200, 200);
+      --white:     #ffffff;
+      --surface:   rgb(22, 22, 22);
+      --surface2:  rgb(30, 30, 30);
+      --border:    rgba(250, 179, 39, 0.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--light);
+      font-family: 'Lora', serif;
+      overflow-x: hidden;
+    }
+
+    /* ── CIRCUIT GRID BACKGROUND ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(250,179,39,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(250,179,39,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5vw;
+      height: 72px;
+      background: rgba(13,13,13,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo img {
+      height: 42px;
+      width: auto;
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2.4rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--light);
+      text-decoration: none;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--gold); }
+
+    .nav-cta {
+      background: var(--gold);
+      color: var(--bg) !important;
+      padding: 0.45rem 1.2rem;
+      border-radius: 2px;
+    }
+
+    .nav-cta:hover { background: #e0a018; color: var(--bg) !important; }
+
+    /* ── HERO ── */
+    #hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 120px 5vw 80px;
+      overflow: hidden;
+    }
+
+    .hero-glow {
+      position: absolute;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(250,179,39,0.08) 0%, transparent 70%);
+      top: 50%; left: 55%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .hero-glow-teal {
+      position: absolute;
+      width: 400px; height: 400px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(63,158,162,0.06) 0%, transparent 70%);
+      bottom: 10%; right: 10%;
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      max-width: 680px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(250,179,39,0.1);
+      border: 1px solid rgba(250,179,39,0.3);
+      color: var(--gold);
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 0.35rem 0.9rem;
+      border-radius: 2px;
+      margin-bottom: 1.8rem;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--gold);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    h1.hero-title {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 900;
+      font-size: clamp(2.6rem, 5.5vw, 5rem);
+      line-height: 1.05;
+      color: var(--white);
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+
+    h1.hero-title span {
+      color: var(--gold);
+      position: relative;
+    }
+
+    .hero-sub {
+      font-family: 'Lora', serif;
+      font-size: clamp(1rem, 1.4vw, 1.2rem);
+      color: var(--light);
+      line-height: 1.8;
+      max-width: 520px;
+      margin-bottom: 2.8rem;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+
+    .btn-primary {
+      background: var(--gold);
+      color: var(--bg);
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      padding: 0.9rem 2rem;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      border-radius: 2px;
+      transition: background 0.2s, transform 0.15s;
+      display: inline-block;
+    }
+
+    .btn-primary:hover { background: #e0a018; transform: translateY(-2px); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--light);
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      padding: 0.9rem 2rem;
+      border: 1px solid var(--mid);
+      cursor: pointer;
+      text-decoration: none;
+      border-radius: 2px;
+      transition: border-color 0.2s, color 0.2s, transform 0.15s;
+      display: inline-block;
+    }
+
+    .btn-outline:hover { border-color: var(--teal); color: var(--teal); transform: translateY(-2px); }
+
+    .hero-stats {
+      display: flex;
+      gap: 3rem;
+      margin-top: 4rem;
+      padding-top: 3rem;
+      border-top: 1px solid var(--border);
+      animation: fadeUp 0.6s 0.4s ease both;
+    }
+
+    .stat-num {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 2rem;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-family: 'Lora', serif;
+      font-size: 0.82rem;
+      color: var(--mid);
+      margin-top: 0.3rem;
+    }
+
+    /* ── LIGHTNING SVG (right side hero) ── */
+    .hero-visual {
+      position: absolute;
+      right: 4vw;
+      top: 50%;
+      transform: translateY(-50%);
+      opacity: 0.15;
+      pointer-events: none;
+      animation: fadeUp 0.8s 0.5s ease both;
+    }
+
+    /* ── SECTION COMMON ── */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 100px 5vw;
+    }
+
+    .section-label {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+
+    .section-label::before {
+      content: '';
+      width: 28px; height: 2px;
+      background: var(--teal);
+    }
+
+    h2.section-title {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.8rem, 3.5vw, 3rem);
+      color: var(--white);
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+
+    h2.section-title span { color: var(--gold); }
+
+    .section-desc {
+      font-family: 'Lora', serif;
+      font-size: 1rem;
+      color: var(--light);
+      max-width: 560px;
+      line-height: 1.8;
+      margin-bottom: 3.5rem;
+    }
+
+    /* ── SERVIÇOS ── */
+    #servicos { background: var(--surface); }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .service-card {
+      background: var(--surface2);
+      padding: 2.5rem 2rem;
+      position: relative;
+      transition: background 0.25s;
+      overflow: hidden;
+    }
+
+    .service-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px; height: 100%;
+      background: var(--gold);
+      transform: scaleY(0);
+      transform-origin: bottom;
+      transition: transform 0.3s ease;
+    }
+
+    .service-card:hover { background: rgb(36,36,36); }
+    .service-card:hover::before { transform: scaleY(1); }
+
+    .service-icon {
+      width: 48px; height: 48px;
+      background: rgba(250,179,39,0.1);
+      border: 1px solid rgba(250,179,39,0.25);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+      font-size: 1.4rem;
+    }
+
+    .service-name {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--white);
+      margin-bottom: 0.6rem;
+    }
+
+    .service-text {
+      font-family: 'Lora', serif;
+      font-size: 0.88rem;
+      color: var(--mid);
+      line-height: 1.7;
+    }
+
+    .service-tag {
+      display: inline-block;
+      margin-top: 1.2rem;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--teal);
+      border: 1px solid rgba(63,158,162,0.3);
+      padding: 0.2rem 0.6rem;
+      border-radius: 2px;
+    }
+
+    /* ── SOBRE ── */
+    #sobre {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6rem;
+      align-items: center;
+    }
+
+    .sobre-right {
+      position: relative;
+    }
+
+    .sobre-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2.5rem;
+      border-radius: 4px;
+      position: relative;
+    }
+
+    .sobre-card::after {
+      content: '';
+      position: absolute;
+      bottom: -12px; right: -12px;
+      width: 100%; height: 100%;
+      border: 1px solid rgba(63,158,162,0.2);
+      border-radius: 4px;
+      z-index: -1;
+    }
+
+    .sobre-name {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 1.5rem;
+      color: var(--white);
+      margin-bottom: 0.3rem;
+    }
+
+    .sobre-role {
+      font-family: 'Lora', serif;
+      font-size: 0.88rem;
+      color: var(--teal);
+      margin-bottom: 1.5rem;
+      font-style: italic;
+    }
+
+    .sobre-bio {
+      font-family: 'Lora', serif;
+      font-size: 0.92rem;
+      color: var(--light);
+      line-height: 1.85;
+      margin-bottom: 2rem;
+    }
+
+    .skills-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .skill-pill {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      background: rgba(250,179,39,0.08);
+      border: 1px solid rgba(250,179,39,0.2);
+      padding: 0.3rem 0.8rem;
+      border-radius: 2px;
+      text-transform: uppercase;
+    }
+
+    /* ── APPS ── */
+    #apps { background: var(--surface); }
+
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .app-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2rem;
+      transition: border-color 0.25s, transform 0.2s;
+      position: relative;
+      overflow: hidden;
+      text-decoration: none;
+      display: block;
+      color: inherit;
+    }
+
+    .app-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(250,179,39,0.04) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .app-card:hover {
+      border-color: rgba(250,179,39,0.4);
+      transform: translateY(-4px);
+    }
+
+    .app-card:hover::after { opacity: 1; }
+
+    .app-number {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 900;
+      font-size: 2.5rem;
+      color: rgba(250,179,39,0.1);
+      line-height: 1;
+      margin-bottom: 0.5rem;
+    }
+
+    .app-title {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--white);
+      margin-bottom: 0.5rem;
+    }
+
+    .app-desc {
+      font-family: 'Lora', serif;
+      font-size: 0.85rem;
+      color: var(--mid);
+      line-height: 1.65;
+    }
+
+    .app-arrow {
+      margin-top: 1.5rem;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--teal);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .app-arrow::after {
+      content: '→';
+      transition: transform 0.2s;
+    }
+
+    .app-card:hover .app-arrow::after { transform: translateX(4px); }
+
+    /* ── CONTATO ── */
+    #contato {
+      text-align: center;
+      padding: 120px 5vw;
+    }
+
+    .contact-box {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .contact-box .section-label { justify-content: center; }
+
+    .contact-desc {
+      font-family: 'Lora', serif;
+      font-size: 1.05rem;
+      color: var(--light);
+      line-height: 1.8;
+      margin-bottom: 2.5rem;
+    }
+
+    .contact-links {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .contact-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--light);
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.6rem 1.2rem;
+      border-radius: 2px;
+      text-decoration: none;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .contact-chip:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 5vw;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    footer img { height: 32px; width: auto; opacity: 0.7; }
+
+    .footer-copy {
+      font-family: 'Lora', serif;
+      font-size: 0.78rem;
+      color: var(--mid);
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(1.4); }
+    }
+
+    /* ── MOBILE ── */
+    @media (max-width: 768px) {
+      #sobre { grid-template-columns: 1fr; gap: 3rem; }
+
+      .hero-visual { display: none; }
+
+      .nav-links { display: none; }
+
+      .hero-stats { gap: 1.5rem; }
+
+      footer { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav>
+  <a class="nav-logo" href="#hero">
+    <!-- Substitua pelo caminho da sua logo: LOGO_BRANCO.png ou nardy_luz_-_frente.jpg -->
+    <img src="LOGO_BRANCO.png" alt="Nardy Luz Engenharia" 
+         onerror="this.style.display='none'; this.nextSibling.style.display='block';" />
+    <span style="display:none; font-family:'Poppins',sans-serif; font-weight:800; font-size:1.1rem; color:#fff;">
+      NARDY <span style="color:rgb(250,179,39)">LUZ</span>
+    </span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#servicos">Serviços</a></li>
+    <li><a href="#sobre">Sobre</a></li>
+    <li><a href="#apps">Ferramentas</a></li>
+    <li><a href="#contato" class="nav-cta">Contato</a></li>
+  </ul>
+</nav>
+
+<!-- ── HERO ── -->
+<section id="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-glow-teal"></div>
+
+  <!-- Lightning bolt decorativo -->
+  <div class="hero-visual">
+    <svg width="420" height="520" viewBox="0 0 420 520" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="210,0 420,260 280,260 350,520 0,200 170,200" fill="rgb(250,179,39)" opacity="0.7"/>
+    </svg>
+  </div>
+
+  <div class="hero-content">
+    <div class="hero-badge">Engenharia Elétrica · BIM · Projetos</div>
+    <h1 class="hero-title">
+      Projetos elétricos<br />
+      com <span>precisão</span> e<br />
+      tecnologia BIM
+    </h1>
+    <p class="hero-sub">
+      Engenharia elétrica de alto desempenho para projetos residenciais, 
+      comerciais e industriais — desenvolvidos integralmente em ambiente BIM 
+      com rigor técnico e entrega eficiente.
+    </p>
+    <div class="hero-actions">
+      <a href="#contato" class="btn-primary">Solicitar orçamento</a>
+      <a href="#servicos" class="btn-outline">Ver serviços</a>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="stat-num">BIM</div>
+        <div class="stat-label">Projetos modelados</div>
+      </div>
+      <div>
+        <div class="stat-num">NR-10</div>
+        <div class="stat-label">Conformidade garantida</div>
+      </div>
+      <div>
+        <div class="stat-num">CREA</div>
+        <div class="stat-label">Responsável técnico</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── SERVIÇOS ── -->
+<section id="servicos">
+  <div class="section-label">O que ofereço</div>
+  <h2 class="section-title">Serviços de <span>Engenharia</span></h2>
+  <p class="section-desc">
+    Soluções completas em projetos elétricos, desde o desenvolvimento técnico 
+    até a entrega com toda documentação necessária para aprovação e execução.
+  </p>
+
+  <div class="services-grid">
+    <div class="service-card">
+      <div class="service-icon">⚡</div>
+      <div class="service-name">Projetos Elétricos BIM</div>
+      <p class="service-text">
+        Desenvolvimento de projetos elétricos completos em plataforma BIM — 
+        com modelagem 3D, compatibilização de disciplinas e entrega em Revit/IFC.
+      </p>
+      <span class="service-tag">BIM · Revit · IFC</span>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">📋</div>
+      <div class="service-name">Laudos e SPDA</div>
+      <p class="service-text">
+        Elaboração de laudos técnicos elétricos, laudos de conformidade NR-10 
+        e projetos de sistema de proteção contra descargas atmosféricas.
+      </p>
+      <span class="service-tag">NR-10 · ABNT NBR</span>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🏭</div>
+      <div class="service-name">Projetos Industriais</div>
+      <p class="service-text">
+        Dimensionamento de sistemas de distribuição, QDFs, QGBT e redes de 
+        média tensão para ambientes industriais e comerciais de grande porte.
+      </p>
+      <span class="service-tag">MT · BT · QDFs</span>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🔌</div>
+      <div class="service-name">Projetos Residenciais</div>
+      <p class="service-text">
+        Projetos elétricos residenciais e multifamiliares — plantas, 
+        memoriais descritivos, quantitativos e ART para aprovação.
+      </p>
+      <span class="service-tag">Residencial · ART</span>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🖥️</div>
+      <div class="service-name">Consultoria Técnica</div>
+      <p class="service-text">
+        Análise crítica de projetos existentes, adequação à normas vigentes 
+        e suporte técnico especializado durante a execução das obras.
+      </p>
+      <span class="service-tag">Consultoria · Análise</span>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🗂️</div>
+      <div class="service-name">As-Built Elétrico</div>
+      <p class="service-text">
+        Levantamento e documentação do estado atual das instalações, 
+        com atualização dos projetos conforme a instalação executada.
+      </p>
+      <span class="service-tag">Documentação · As-Built</span>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── SOBRE ── -->
+<section id="sobre">
+  <div>
+    <div class="section-label">Quem está por trás</div>
+    <h2 class="section-title">Engenharia com <span>propósito</span></h2>
+    <p class="section-desc">
+      Com formação em Engenharia Elétrica e especialização em projetos, 
+      atuo com foco em qualidade técnica, prazo e entrega de projetos 
+      prontos para aprovação e execução. Cada projeto é desenvolvido 
+      com rigor, clareza e tecnologia BIM para garantir compatibilidade 
+      e precisão desde a concepção até a entrega final.
+    </p>
+    <div class="skills-list">
+      <span class="skill-pill">Autodesk Revit</span>
+      <span class="skill-pill">AutoCAD Elétrico</span>
+      <span class="skill-pill">Dialux</span>
+      <span class="skill-pill">BIM 360</span>
+      <span class="skill-pill">NR-10</span>
+      <span class="skill-pill">ABNT NBR 5410</span>
+      <span class="skill-pill">Navisworks</span>
+      <span class="skill-pill">SPDA · NBR 5419</span>
+    </div>
+  </div>
+
+  <div class="sobre-right">
+    <div class="sobre-card">
+      <div class="sobre-name">Igor Nardy Luz</div>
+      <div class="sobre-role">Engenheiro Eletricista · Especialista em Projetos BIM</div>
+      <p class="sobre-bio">
+        Engenheiro eletricista com atuação em projetos elétricos de edificações 
+        residenciais, comerciais e industriais. Especialista em desenvolvimento 
+        de projetos em plataforma BIM, garantindo integração entre disciplinas, 
+        compatibilização e documentação de alto padrão técnico.
+      </p>
+      <p class="sobre-bio" style="margin-bottom:0;">
+        Comprometido com a qualidade técnica e a eficiência na entrega, 
+        utiliza tecnologia e metodologia para transformar desafios em projetos 
+        precisos e executáveis.
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── APPS ── -->
+<section id="apps">
+  <div class="section-label">Ferramentas</div>
+  <h2 class="section-title">Apps e <span>Calculadoras</span></h2>
+  <p class="section-desc">
+    Ferramentas desenvolvidas para agilizar cálculos e consultas técnicas 
+    no dia a dia da engenharia elétrica.
+  </p>
+
+  <div class="apps-grid">
+    <a href="apps/dc_load_distributor.html" class="app-card" target="_blank">
+      <div class="app-number">01</div>
+      <div class="app-title">DC Load Distributor</div>
+      <p class="app-desc">Distribuição e balanceamento de cargas DC em painéis e barramentos — exportação em Excel inclusa.</p>
+      <div class="app-arrow">Acessar ferramenta</div>
+    </a>
+    <a href="#" class="app-card">
+      <div class="app-number">02</div>
+      <div class="app-title">Cálculo de Iluminância</div>
+      <p class="app-desc">Estimativa do número de luminárias e nível de iluminância por ambiente conforme NBR ISO/CIE 8995-1.</p>
+      <div class="app-arrow">Acessar ferramenta</div>
+    </a>
+    <a href="#" class="app-card">
+      <div class="app-number">03</div>
+      <div class="app-title">Queda de Tensão</div>
+      <p class="app-desc">Calcula a queda de tensão percentual em circuitos monofásicos e trifásicos em baixa tensão.</p>
+      <div class="app-arrow">Acessar ferramenta</div>
+    </a>
+    <a href="#" class="app-card">
+      <div class="app-number">04</div>
+      <div class="app-title">Demanda de Carga</div>
+      <p class="app-desc">Levantamento e cálculo de demanda para dimensionamento de entrada e QGBTs residenciais e comerciais.</p>
+      <div class="app-arrow">Acessar ferramenta</div>
+    </a>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── CONTATO ── -->
+<section id="contato">
+  <div class="contact-box">
+    <div class="section-label">Vamos conversar</div>
+    <h2 class="section-title">Pronto para seu <span>projeto</span>?</h2>
+    <p class="contact-desc">
+      Entre em contato para discutirmos as necessidades do seu projeto. 
+      Atendimento rápido, orçamento sem compromisso.
+    </p>
+    <div class="contact-links">
+      <a href="mailto:contato@nardyluz.com.br" class="contact-chip">
+        ✉ contato@nardyluz.com.br
+      </a>
+      <a href="https://wa.me/5511999999999" class="contact-chip" target="_blank">
+        📱 WhatsApp
+      </a>
+      <a href="https://linkedin.com/in/igornardyluz" class="contact-chip" target="_blank">
+        🔗 LinkedIn
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <img src="LOGO_BRANCO.png" alt="Nardy Luz Engenharia"
+       onerror="this.style.display='none'; this.nextSibling.style.display='block';" />
+  <span style="display:none; font-family:'Poppins',sans-serif; font-weight:800; font-size:0.9rem; color:rgb(200,200,200);">
+    NARDY <span style="color:rgb(250,179,39)">LUZ</span> · Engenharia e Projetos
+  </span>
+  <div class="footer-copy">© 2025 Nardy Luz Engenharia e Projetos · Todos os direitos reservados</div>
+</footer>
+
+<script>
+  // Fade-in ao rolar
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.service-card, .app-card, .sobre-card, .contact-chip').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    observer.observe(el);
+  });
+</script>
+
+</body>
+</html>

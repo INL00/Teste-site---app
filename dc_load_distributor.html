@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DC Load Distributor v4</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#eaf1f8;--bg2:#f4f8fc;--surface:#fff;--surf2:#f0f5fa;
+  --border:#cad9e8;--border2:#a4bed4;--text:#1a3048;--dim:#5a7a94;
+  --bright:#0a1e30;--accent:#0077bb;--amber:#c47f00;--green:#007a50;
+  --red:#c42020;--teal:#007a8a;
+  --r:8px;--mono:'Space Mono',monospace;--disp:'Barlow Condensed',sans-serif;
+  --sh:0 1px 4px rgba(0,40,80,.08),0 3px 12px rgba(0,40,80,.05);
+  --shm:0 2px 8px rgba(0,40,80,.1),0 6px 24px rgba(0,40,80,.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--disp);line-height:1.5;min-height:100vh}
+header{background:var(--bright);border-bottom:3px solid var(--accent);padding:11px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.hdr-icon{font-size:24px;filter:drop-shadow(0 0 8px #44aaff)}
+.hdr-title{font-size:18px;font-weight:900;letter-spacing:3px;text-transform:uppercase;color:#fff;line-height:1}
+.hdr-sub{font-size:9px;color:#7aaabb;letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+.hdr-actions{margin-left:auto;display:flex;gap:6px;align-items:center}
+.hdr-btn{padding:5px 11px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#dde;font-family:var(--disp);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap}
+.hdr-btn:hover{background:rgba(255,255,255,.2)}
+.hdr-btn.pri{background:var(--accent);border-color:#0066a0;color:#fff}
+.hdr-btn.pri:hover{background:#0066a0}
+/* MODE SELECTOR */
+.mode-sel{display:flex;gap:0;border:2px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:14px}
+.mode-btn{flex:1;padding:9px 6px;border:none;background:var(--surf2);color:var(--dim);font-family:var(--disp);font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;cursor:pointer;transition:all .2s;line-height:1.3;text-align:center}
+.mode-btn:not(:last-child){border-right:1px solid var(--border)}
+.mode-btn.active{background:var(--bright);color:#fff}
+.mode-btn.active.dist{background:var(--accent)}
+.mode-btn.active.bloco{background:#2a5070}
+/* LAYOUT */
+.app{display:grid;grid-template-columns:390px 1fr;min-height:calc(100vh - 57px)}
+.cfg{background:var(--surface);border-right:1px solid var(--border);padding:14px 14px;overflow-y:auto;height:calc(100vh - 57px);position:sticky;top:57px}
+.sec-t{font-size:10px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:7px}
+.sec-t::before{content:'';display:block;width:3px;height:12px;background:var(--accent);border-radius:2px}
+.form-group{margin-bottom:12px}
+.form-label{display:block;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
+.form-input{width:100%;background:var(--surf2);border:1.5px solid var(--border);color:var(--bright);font-family:var(--mono);font-size:13px;padding:7px 11px;border-radius:var(--r);outline:none;transition:border-color .2s}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,119,187,.12)}
+select.form-input{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath fill='%235a7a94' d='M5 7L0 0h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:30px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+/* BLOCO MODE INFO */
+.bloco-info{background:#e8f4ff;border:1px solid #b0d4ee;border-left:3px solid #2a5070;border-radius:var(--r);padding:9px 12px;font-size:11px;color:#1a3048;margin-bottom:12px;line-height:1.7}
+.bloco-info strong{color:#2a5070}
+/* EQ TABLE */
+table.eqt{width:100%;border-collapse:collapse;font-size:12px}
+.eqt thead tr{background:var(--surf2)}
+.eqt th{padding:5px 4px;text-align:left;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--dim);border-bottom:2px solid var(--border)}
+.eqt td{padding:2px 3px;border-bottom:1px solid var(--border);vertical-align:middle}
+.eqt tbody tr:hover td{background:#f0f7ff}
+.eq-inp{background:transparent;border:1.5px solid transparent;color:var(--bright);font-family:var(--disp);font-size:12px;padding:3px 5px;width:100%;border-radius:4px;transition:all .15s}
+.eq-inp:focus{outline:none;border-color:var(--border2);background:#f0f7ff}
+.eq-num{font-family:var(--mono);font-size:11px;text-align:right}
+.ft{padding:2px 5px;border-radius:4px;font-size:9px;font-weight:800;cursor:pointer;border:1.5px solid;white-space:nowrap;font-family:var(--mono);transition:all .2s;display:block;text-align:center}
+.ft.dual{background:#ddeeff;color:var(--accent);border-color:var(--accent)}
+.ft.single{background:#f0f0f0;color:#888;border-color:#ccc}
+/* SISTEMAS TOGGLE — sutil */
+.sis-toggle{display:flex;align-items:center;gap:3px;cursor:pointer;padding:2px 5px;border-radius:4px;border:1px solid transparent;transition:all .2s;user-select:none}
+.sis-toggle:hover{border-color:var(--teal);background:rgba(0,122,138,.07)}
+.sis-toggle.on{border-color:var(--teal);background:rgba(0,122,138,.1)}
+.sis-toggle .sis-dot{width:7px;height:7px;border-radius:50%;border:1.5px solid #aaa;transition:all .2s;flex-shrink:0}
+.sis-toggle.on .sis-dot{background:var(--teal);border-color:var(--teal)}
+.sis-toggle .sis-lbl{font-size:9px;font-weight:700;color:#aaa;letter-spacing:.5px;font-family:var(--mono);transition:color .2s}
+.sis-toggle.on .sis-lbl{color:var(--teal)}
+.btn-del{background:none;border:none;color:var(--dim);cursor:pointer;padding:2px 4px;border-radius:3px;font-size:11px;transition:all .15s}
+.btn-del:hover{color:var(--red);background:rgba(196,32,32,.1)}
+.btn-add{width:100%;background:none;border:1.5px dashed var(--border2);color:var(--dim);font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:7px;border-radius:var(--r);cursor:pointer;margin-top:7px;transition:all .2s}
+.btn-add:hover{border-color:var(--accent);color:var(--accent)}
+.btn-calc{width:100%;background:linear-gradient(135deg,var(--accent),#005a8f);border:none;color:#fff;font-family:var(--disp);font-size:16px;font-weight:900;letter-spacing:2px;text-transform:uppercase;padding:13px;border-radius:var(--r);cursor:pointer;margin-top:14px;box-shadow:0 4px 18px rgba(0,119,187,.3);transition:transform .15s,box-shadow .15s}
+.btn-calc:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,119,187,.45)}
+.hint{margin-top:10px;padding:9px 11px;background:var(--surf2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--r);font-size:11px;color:var(--dim);line-height:1.8}
+.hint strong{color:var(--text)}
+/* RESULTS */
+.res{padding:14px 16px;overflow-y:auto}
+.placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px;color:var(--border2);text-align:center;gap:12px}
+.placeholder .ico{font-size:64px}
+.placeholder p{font-size:11px;letter-spacing:2px;text-transform:uppercase}
+.stats-bar{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;margin-bottom:15px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 8px;text-align:center;box-shadow:var(--sh)}
+.sv{font-family:var(--mono);font-size:17px;font-weight:700;color:var(--bright);line-height:1}
+.sv.blue{color:var(--accent)}.sv.amber{color:var(--amber)}.sv.green{color:var(--green)}.sv.red{color:var(--red)}.sv.teal{color:var(--teal)}
+.sl{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);margin-top:4px}
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:14px;background:var(--surface);border-radius:var(--r) var(--r) 0 0;box-shadow:var(--sh);padding:0 4px;flex-wrap:wrap}
+.tab-btn{background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--dim);font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:9px 12px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+.stabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:13px;padding:8px;background:var(--surf2);border:1px solid var(--border);border-radius:var(--r)}
+.stab-btn{padding:4px 10px;border-radius:5px;font-family:var(--disp);font-size:11px;font-weight:700;background:var(--surface);border:1.5px solid var(--border2);color:var(--dim);cursor:pointer;transition:all .15s}
+.stab-btn:hover{border-color:var(--accent);color:var(--accent)}
+.stab-btn.active{background:#e0efff;border-color:var(--accent);color:var(--accent)}
+.stab-pane{display:none}.stab-pane.active{display:block}
+.info-box{background:#e8f4ff;border:1px solid #b0d4ee;border-left:4px solid var(--accent);border-radius:var(--r);padding:9px 12px;font-size:12px;color:#1a4060;margin-bottom:12px}
+.warn-box{background:#fff3e0;border:1px solid #f0c060;border-left:4px solid var(--amber);border-radius:var(--r);padding:9px 12px;font-size:12px;color:#7a4a00;margin-bottom:10px}
+.danger-box{background:#ffeaea;border:1px solid #e8a0a0;border-left:4px solid var(--red);border-radius:var(--r);padding:9px 12px;font-size:12px;color:#8a1010;margin-bottom:10px}
+.ok-box{background:#e8fff4;border:1px solid #a0e0c0;border-left:4px solid var(--green);border-radius:var(--r);padding:9px 12px;font-size:12px;color:#004428;margin-bottom:10px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:11px}
+.leg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim)}
+.leg-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.tw{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:12px;background:var(--surface);box-shadow:var(--shm);border-radius:var(--r);overflow:hidden}
+.tbl thead tr{background:var(--bright)}
+.tbl th{padding:7px 8px;text-align:left;font-size:9px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#88aabb;border-bottom:2px solid #304050;white-space:nowrap}
+.tbl th.r{text-align:right}.tbl th.c{text-align:center}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--border);font-size:11px;vertical-align:middle}
+.tbl tbody tr:hover td{background:#f0f7ff}
+.tbl tbody tr:last-child td{border-bottom:none}
+.tbl tfoot td{padding:7px 8px;background:var(--surf2);border-top:2px solid var(--border);font-weight:800}
+.mb-w{display:flex;flex-direction:column;gap:3px;min-width:120px}
+.mb-r{display:flex;align-items:center;gap:5px}
+.mb-l{font-size:9px;color:var(--dim);width:34px;text-align:right;flex-shrink:0}
+.mb{height:9px;border-radius:2px;min-width:2px;transition:width .4s}
+.mb.n{background:var(--accent)}.mb.f{background:var(--amber)}.mb.ov{background:var(--red)}
+.mb-v{font-family:var(--mono);font-size:9px;color:var(--dim)}
+/* DISTRIBUIÇÃO CARDS */
+.bus-sec{margin-bottom:18px}
+.bus-hdr{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.bus-badge{display:inline-flex;align-items:center;gap:7px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.bus-dot{width:8px;height:8px;border-radius:50%}
+.rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}
+.rcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);transition:all .2s}
+.rcard:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:var(--shm)}
+.rcard.spare{border-color:#2a5070;border-left:4px solid #2a5070;background:#f4f8fc}
+.rch{padding:5px 8px;display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.rch-n{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--bright)}
+.rch-t{font-size:9px;font-weight:800;padding:2px 5px;border-radius:3px;letter-spacing:1px}
+.rcb{padding:5px 7px;max-height:150px;overflow-y:auto}
+.frow{display:flex;align-items:center;padding:1.5px 0;font-size:11px;border-bottom:1px solid rgba(0,0,0,.04)}
+.frow:last-child{border-bottom:none}
+.fn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.fn.sis{color:var(--teal)}
+.fl{font-family:var(--mono);font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;margin:0 3px;flex-shrink:0}
+.fl.p{background:#ddeeff;color:var(--accent)}.fl.s{background:#fff0cc;color:var(--amber)}.fl.sg{background:#f0f0f0;color:#888}
+.fkw{font-family:var(--mono);font-size:9px;color:var(--dim);flex-shrink:0}
+.rcf{padding:4px 8px;background:var(--surf2);border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.rcfl{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--dim)}
+.rcfv{font-family:var(--mono);font-size:11px;font-weight:700}
+/* LOADS CHART */
+.lch{margin-bottom:18px}
+.lch-row{display:flex;align-items:center;margin-bottom:5px;gap:8px}
+.lch-lbl{font-family:var(--mono);font-size:10px;color:var(--dim);width:54px;text-align:right;flex-shrink:0}
+.lch-bars{flex:1;display:flex;flex-direction:column;gap:3px}
+.lch-br{display:flex;align-items:center;gap:6px}
+.lch-b{height:12px;border-radius:2px;min-width:2px;transition:width .4s}
+.lch-v{font-family:var(--mono);font-size:10px;color:var(--dim)}
+/* FAILURE */
+.room-btns{display:flex;flex-wrap:wrap;gap:5px;padding:9px;background:var(--surf2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:13px}
+.rbtn{padding:4px 7px;border-radius:5px;cursor:pointer;border:1.5px solid var(--border);background:var(--surface);font-family:var(--mono);font-size:11px;color:var(--dim);transition:all .15s}
+.rbtn:hover{border-color:var(--accent);color:var(--accent)}
+.rbtn.sel{background:#ffeaea;border-color:var(--red);color:var(--red);font-weight:700}
+.fsec{margin-bottom:12px}
+.fhdr2{display:flex;align-items:center;gap:10px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.frow2{display:flex;align-items:stretch;margin-bottom:3px;border-radius:5px;overflow:hidden}
+.frow2.failed{opacity:.3}
+.flbl{width:65px;flex-shrink:0;display:flex;align-items:center;padding:0 7px;font-family:var(--mono);font-size:11px;background:var(--surf2);border:1px solid var(--border);border-right:none;border-radius:5px 0 0 5px;color:var(--dim)}
+.fbars{flex:1;padding:4px 8px;background:var(--surface);border:1px solid var(--border);border-radius:0 5px 5px 0;display:flex;flex-direction:column;gap:3px}
+.fbr{display:flex;align-items:center;gap:5px;height:14px}
+.fbl{font-size:9px;color:var(--dim);width:36px;text-align:right;flex-shrink:0}
+.fbar2{height:11px;border-radius:2px;min-width:2px;transition:width .4s}
+.fbv{font-family:var(--mono);font-size:10px;color:var(--dim)}
+.fbd{font-family:var(--mono);font-size:10px;color:var(--amber)}
+.fbd.hi{color:var(--red);font-weight:700}
+.fbc{font-size:10px;color:var(--dim);margin-left:3px}
+.fbc.hi{color:var(--red)}
+/* MATRIX */
+.mx-wrap{overflow:auto;max-height:calc(100vh - 240px);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shm)}
+table.mx{border-collapse:collapse;font-size:11px;white-space:nowrap;min-width:100%}
+.mx thead{position:sticky;top:0;z-index:10}
+.mx thead tr.r1 th{padding:4px 0;text-align:center;font-size:8px;font-weight:800;letter-spacing:1px;text-transform:uppercase;border:1px solid rgba(0,0,0,.12)}
+.mx thead tr.r2 th{padding:3px 4px;text-align:center;font-size:8px;font-weight:700;border:1px solid rgba(0,0,0,.12)}
+.mx td{padding:4px 6px;text-align:center;border:1px solid var(--border);font-family:var(--mono);font-size:11px;background:var(--surface)}
+.mx td.left{text-align:left;font-family:var(--disp);font-weight:700;background:var(--surf2)}
+.mx tr:hover td{filter:brightness(.97)}
+.mx tr.mxtot td{font-weight:800;background:#f0f7ff!important;border-top:2px solid var(--accent)}
+.mx tr.mxspare td{background:#f4f8fc!important;border-top:2px solid #2a5070}
+.h-id{background:var(--bright);color:#7aaabb}.h-ti{background:var(--bright);color:#7aaabb}.h-cn{background:var(--bright);color:#88aabb}
+.h-eq{background:#e8f4ff;color:var(--accent)}.h-p{background:#e0efff;color:var(--accent)}.h-s{background:#fff8e0;color:var(--amber)}
+.h-tot{background:var(--bright);color:#88aabb}.h-tn{background:#e0fff4;color:var(--green)}.h-tf{background:#fff4e0;color:var(--amber)}.h-tt{background:#ffeaea;color:var(--red)}
+.cp{background:#e8f3ff;color:var(--accent);font-weight:700}.cs{background:#fff8e0;color:var(--amber)}
+.c0{color:var(--border2)}.cn{background:#e0fff4;color:var(--green);font-weight:700}
+.cf{background:#fff4e0;color:var(--amber);font-weight:700}.ctot{background:#f8f0ff;color:var(--bright);font-weight:700}
+.ctot.hi{background:#ffeaea;color:var(--red)}.cconf{background:#f0f7ff;color:var(--accent);font-size:10px;font-weight:700;font-family:var(--disp)}
+.mx tr.mxtot .cp{background:#c0e4ff}.mx tr.mxtot .cs{background:#ffe8a0}
+.mx tr.mxtot .cn{background:#a0f0d0}.mx tr.mxtot .cf{background:#ffd8a0}.mx tr.mxtot .ctot{background:#ffd0d0}
+/* BLOCO VIEW */
+.bloco-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:8px;margin-bottom:16px}
+.bloco-spare-banner{background:linear-gradient(135deg,#1a3d55,#2a5070);border-radius:var(--r);padding:14px 16px;color:#fff;margin-bottom:14px;display:flex;align-items:center;gap:16px}
+.bloco-spare-icon{font-size:32px}
+.bloco-spare-title{font-size:18px;font-weight:900;letter-spacing:1px}
+.bloco-spare-sub{font-size:11px;color:#a0c4d8;margin-top:2px}
+.bloco-spare-kw{margin-left:auto;text-align:right}
+.bloco-spare-kw .kw-val{font-family:var(--mono);font-size:24px;font-weight:700;color:#5cf}
+.bloco-spare-kw .kw-lbl{font-size:10px;color:#a0c4d8;text-transform:uppercase;letter-spacing:1px}
+/* TÍPICO CONFIGS */
+.tconf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:8px;margin-top:16px}
+.tconf-card{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--r);padding:10px;box-shadow:var(--sh)}
+.tconf-hdr{font-size:12px;font-weight:900;color:var(--bright);margin-bottom:5px;display:flex;justify-content:space-between;align-items:center}
+.tconf-cnt{font-size:10px;color:var(--dim);background:var(--surf2);padding:2px 7px;border-radius:10px;font-family:var(--mono)}
+.tconf-rooms{font-size:10px;color:var(--dim);margin-bottom:5px;font-family:var(--mono)}
+.tconf-eq{font-size:11px;color:var(--text);line-height:1.6}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surf2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+@media(max-width:900px){.app{grid-template-columns:1fr}.cfg{height:auto;position:static}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-icon">⚡</div>
+  <div>
+    <div class="hdr-title">DC Load Distributor</div>
+    <div class="hdr-sub">Distribuição Automática · Sistema Redundante · Data Center · v4.0</div>
+  </div>
+  <div class="hdr-actions">
+    <button class="hdr-btn" onclick="saveProject()">💾 Salvar</button>
+    <label class="hdr-btn" style="cursor:pointer">📂 Carregar<input type="file" id="loadFile" accept=".json" style="display:none" onchange="loadProject(event)"></label>
+    <button class="hdr-btn pri" id="exportBtn" style="display:none" onclick="exportExcel()">📊 Exportar Excel</button>
+  </div>
+</header>
+<div class="app">
+<aside class="cfg">
+  <div class="sec-t">Tipo de Topologia</div>
+  <div class="mode-sel">
+    <button class="mode-btn active dist" data-mode="dist" onclick="setMode('dist')">⚡ Distribuído<br>Redundante</button>
+    <button class="mode-btn bloco" data-mode="bloco" onclick="setMode('bloco')">🏢 Bloco<br>Redundante</button>
+  </div>
+
+  <!-- DISTRIBUÍDO CONFIG -->
+  <div id="distCfg">
+    <div class="sec-t">Topologia Distribuída</div>
+    <div class="grid2">
+      <div class="form-group">
+        <label class="form-label" for="numRooms">Salas Elétricas</label>
+        <input class="form-input" type="number" id="numRooms" value="28" min="2" max="200">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="topology">Típicos</label>
+        <select class="form-input" id="topology">
+          <option value="2">Dibus (2)</option>
+          <option value="3">Tribus (3)</option>
+          <option value="4" selected>Tetrabus (4)</option>
+          <option value="5">Pentabus (5)</option>
+          <option value="6">Hexabus (6)</option>
+          <option value="7">Heptabus (7)</option>
+          <option value="8">Octabus (8)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOCO CONFIG -->
+  <div id="blocoCfg" style="display:none">
+    <div class="sec-t">Topologia Bloco</div>
+    <div class="bloco-info">
+      <strong>Bloco Redundante:</strong> N salas trabalham normalmente + <strong>1 sala reserva (bloco)</strong> sem carga primária.<br>
+      Em falha de qualquer sala, o <strong>bloco assume 100%</strong> dos circuitos daquela sala (falha única).
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="workRooms">Salas de Trabalho</label>
+      <input class="form-input" type="number" id="workRooms" value="4" min="1" max="200">
+    </div>
+    <div style="font-size:11px;color:var(--dim);margin-top:-8px;margin-bottom:12px">+ 1 sala bloco reserva adicionada automaticamente</div>
+  </div>
+
+  <!-- EQUIPMENT (comum) -->
+  <div class="sec-t" style="margin-top:4px">Equipamentos</div>
+  <table class="eqt">
+    <thead><tr>
+      <th style="min-width:74px">Tipo</th>
+      <th style="text-align:right;width:62px">Qtd</th>
+      <th style="text-align:right;width:54px">kW/un</th>
+      <th style="text-align:center;width:64px">Alim.</th>
+      <th style="width:36px;text-align:center">SIS</th>
+      <th style="width:20px"></th>
+    </tr></thead>
+    <tbody id="eqBody"></tbody>
+  </table>
+  <button class="btn-add" onclick="addRow()">＋ Adicionar Equipamento</button>
+  <button class="btn-calc" onclick="calculate()">⚡ Calcular Distribuição</button>
+  <div class="hint" id="hintDist">
+    <strong>0/100% · Dual ou Single</strong><br>
+    <span style="color:var(--accent);font-weight:700">⚡ DUAL</span>: Primário(100%) + Standby(0%), típicos distintos, standbys dispersos.<br>
+    <span style="font-weight:700">○ SINGLE</span>: Um alimentador — perdido em falha.<br>
+    <span style="color:var(--teal);font-weight:700">● SIS</span>: Sistemas — cada unidade em sala única, sem compartilhamento.
+  </div>
+  <div class="hint" id="hintBloco" style="display:none">
+    <strong>Bloco Redundante · 0/100%</strong><br>
+    Todas as alimentações secundárias vão para o <strong>bloco reserva</strong>.<br>
+    Em falha: bloco assume todos os circuitos da sala falhada.<br>
+    <span style="color:var(--teal);font-weight:700">● SIS</span>: Sistemas — primário em salas distintas.
+  </div>
+</aside>
+<main class="res">
+  <div class="placeholder" id="placeholder">
+    <div class="ico">🏭</div>
+    <p>Selecione o tipo de topologia e calcule</p>
+    <p style="font-size:10px">Distribuído Redundante ou Bloco Redundante</p>
+  </div>
+  <div id="resContent" style="display:none">
+    <div class="stats-bar" id="statsBar"></div>
+    <div class="tabs" id="tabsBar"></div>
+    <div id="tabsContent"></div>
+  </div>
+</main>
+</div>
+<script>
+const TI_COLORS=['#0077bb','#c47f00','#007a50','#c42020','#6030b0','#007090','#b02070','#908000'];
+const TOPO_NAMES={2:'Dibus',3:'Tribus',4:'Tetrabus',5:'Pentabus',6:'Hexabus',7:'Heptabus',8:'Octabus'};
+const DEFAULT_EQ=[
+  {name:'CDU',qty:5,load:30,feedType:'dual',sis:false},
+  {name:'CRAH DH',qty:0,load:15,feedType:'dual',sis:false},
+  {name:'CRAH MMR',qty:4,load:20,feedType:'dual',sis:false},
+  {name:'CRAH PDU',qty:16,load:10,feedType:'dual',sis:false},
+  {name:'FAN WALL',qty:48,load:5,feedType:'dual',sis:false}
+];
+let D=null;
+let currentMode='dist';
+let manualMx=null; // [roomIdx][eqTypeIdx] = primaryCount — Matriz Manual
+
+/* ══ UI HELPERS ══════════════════════════════════════════════ */
+function setMode(m){
+  currentMode=m;
+  document.querySelectorAll('.mode-btn').forEach(b=>{b.classList.toggle('active',b.dataset.mode===m);});
+  document.getElementById('distCfg').style.display=m==='dist'?'':'none';
+  document.getElementById('blocoCfg').style.display=m==='bloco'?'':'none';
+  document.getElementById('hintDist').style.display=m==='dist'?'':'none';
+  document.getElementById('hintBloco').style.display=m==='bloco'?'':'none';
+  // Ao mudar para bloco: todos os equipamentos viram SINGLE (padrão do modo)
+  // Ao mudar para dist: todos viram DUAL
+  document.querySelectorAll('#eqBody tr .ft').forEach(btn=>{
+    if(m==='bloco'){btn.classList.remove('dual');btn.classList.add('single');btn.innerHTML='○ SINGLE';}
+    else{btn.classList.remove('single');btn.classList.add('dual');btn.innerHTML='⚡ DUAL';}
+  });
+}
+
+function init(){DEFAULT_EQ.forEach(e=>addRow(e.name,e.qty,e.load,e.feedType,e.sis))}
+
+function addRow(name='NOVO',qty=1,load=10,feedType=null,sis=false){
+  if(feedType===null) feedType=currentMode==='bloco'?'single':'dual';
+  const isDual=feedType==='dual';
+  const tr=document.createElement('tr');
+  tr.innerHTML=`
+    <td><input class="eq-inp" type="text" value="${name}"></td>
+    <td><input class="eq-inp eq-num" type="number" value="${qty}" min="0" max="9999"></td>
+    <td><input class="eq-inp eq-num" type="number" value="${load}" min="0.01" step="0.1"></td>
+    <td style="text-align:center"><button class="ft ${isDual?'dual':'single'}" onclick="toggleFeed(this)">${isDual?'⚡ DUAL':'○ SINGLE'}</button></td>
+    <td style="text-align:center"><div class="sis-toggle${sis?' on':''}" onclick="toggleSis(this)" title="Carga para Sistemas — salas distintas"><div class="sis-dot"></div><span class="sis-lbl">SIS</span></div></td>
+    <td><button class="btn-del" onclick="this.closest('tr').remove()">✕</button></td>`;
+  document.getElementById('eqBody').appendChild(tr);
+}
+
+function toggleFeed(btn){const was=btn.classList.contains('dual');btn.classList.toggle('dual',!was);btn.classList.toggle('single',was);btn.innerHTML=was?'○ SINGLE':'⚡ DUAL';}
+function toggleSis(el){el.classList.toggle('on');}
+
+function readEquipment(){
+  const eq=[];
+  document.querySelectorAll('#eqBody tr').forEach(tr=>{
+    const[n,q,l]=tr.querySelectorAll('input');
+    const btn=tr.querySelector('.ft');
+    const sis=tr.querySelector('.sis-toggle').classList.contains('on');
+    const name=n.value.trim(),qty=parseInt(q.value)||0,load=parseFloat(l.value)||0;
+    if(qty>0&&load>0&&name) eq.push({name,qty,load,feedType:btn.classList.contains('dual')?'dual':'single',sis});
+  });
+  return eq;
+}
+
+/* ══ CALCULATE DISPATCHER ════════════════════════════════════ */
+function calculate(){
+  const eqTypes=readEquipment();
+  if(!eqTypes.length){alert('Adicione equipamentos.');return}
+  if(currentMode==='dist') calcDist(eqTypes);
+  else calcBloco(eqTypes);
+}
+
+/* ══ ALGORITMO DISTRIBUÍDO REDUNDANTE ═══════════════════════
+   Fase 1: primários — greedy global, pesados primeiro
+   Fase 2: standbys — dispersão obrigatória via priToSec[pri][sec]
+   Restrição SIS: unidades "sistemas" recebem salas primárias únicas
+═══════════════════════════════════════════════════════════ */
+function calcDist(eqTypes){
+  const numRooms=parseInt(document.getElementById('numRooms').value)||0;
+  const numBuses=parseInt(document.getElementById('topology').value)||4;
+  if(numRooms<2){alert('Mínimo 2 salas.');return}
+  if(numRooms<numBuses){alert(`Salas(${numRooms}) ≥ típicos(${numBuses}).`);return}
+
+  const rooms=Array.from({length:numRooms},(_,i)=>({id:i,busId:-1,primary:[],standby:[],normalLoad:0,normalCount:0}));
+  const buses=Array.from({length:numBuses},(_,i)=>({id:i,name:`T.${i+1}`,fullName:`Típico ${i+1}`,color:TI_COLORS[i],roomIds:[],normalLoad:0}));
+  const base=Math.floor(numRooms/numBuses),extra=numRooms%numBuses;
+  let ri=0;
+  for(let b=0;b<numBuses;b++){const cnt=base+(b<extra?1:0);for(let r=0;r<cnt;r++){rooms[ri].busId=b;buses[b].roomIds.push(ri++);}}
+
+  const units=[];
+  eqTypes.forEach(eq=>{for(let i=0;i<eq.qty;i++) units.push({id:units.length,type:eq.name,idx:i+1,load:eq.load,feedType:eq.feedType,sis:eq.sis,priRoom:-1,secRoom:-1});});
+  units.sort((a,b)=>b.load-a.load);
+
+  const priLoad=new Float64Array(numRooms);
+  const secLoad=new Float64Array(numRooms);
+  // Para SIS: rastreia quais salas já foram usadas como primário de SIS
+  const sisUsedPri=new Set();
+
+  /* FASE 1: primários */
+  units.forEach(unit=>{
+    if(unit.sis){
+      // SIS: escolhe a sala com menor carga que ainda não foi usada por outro SIS
+      let best=-1;
+      for(let r=0;r<numRooms;r++){
+        if(sisUsedPri.has(r)) continue;
+        if(best===-1||priLoad[r]<priLoad[best]) best=r;
+      }
+      if(best===-1){// todas usadas — volta ao greedy normal
+        best=0;for(let r=1;r<numRooms;r++) if(priLoad[r]<priLoad[best]) best=r;
+      }
+      sisUsedPri.add(best);
+      unit.priRoom=best; priLoad[best]+=unit.load; rooms[best].primary.push(unit);
+    } else {
+      let best=0;for(let r=1;r<numRooms;r++) if(priLoad[r]<priLoad[best]) best=r;
+      unit.priRoom=best; priLoad[best]+=unit.load; rooms[best].primary.push(unit);
+    }
+  });
+
+  /* FASE 2: standbys com dispersão máxima por primária */
+  const priToSec=Array.from({length:numRooms},()=>new Uint16Array(numRooms));
+  const sisUsedSec=new Set();
+
+  units.filter(u=>u.feedType==='dual').forEach(unit=>{
+    const priT=rooms[unit.priRoom].busId;
+    if(unit.sis){
+      // SIS: standby em sala única (não usada por outro SIS como standby) E típico diferente
+      let best=-1;
+      for(let r=0;r<numRooms;r++){
+        if(rooms[r].busId===priT) continue;
+        if(sisUsedSec.has(r)) continue;
+        if(best===-1||secLoad[r]<secLoad[best]) best=r;
+      }
+      if(best===-1){// fallback dispersão normal
+        best=-1;let bc=Infinity,bl=Infinity;
+        for(let r=0;r<numRooms;r++){if(rooms[r].busId===priT)continue;const c=priToSec[unit.priRoom][r],l=secLoad[r];if(c<bc||(c===bc&&l<bl)){bc=c;bl=l;best=r;}}
+      }
+      sisUsedSec.add(best);
+      unit.secRoom=best; secLoad[best]+=unit.load; priToSec[unit.priRoom][best]++; rooms[best].standby.push(unit);
+    } else {
+      // dispersão via priToSec
+      let best=-1,bc=Infinity,bl=Infinity;
+      for(let r=0;r<numRooms;r++){
+        if(rooms[r].busId===priT) continue;
+        const c=priToSec[unit.priRoom][r],l=secLoad[r];
+        if(c<bc||(c===bc&&l<bl)){bc=c;bl=l;best=r;}
+      }
+      unit.secRoom=best; secLoad[best]+=unit.load; priToSec[unit.priRoom][best]++; rooms[best].standby.push(unit);
+    }
+  });
+
+  rooms.forEach(r=>{r.normalLoad=r.primary.reduce((s,u)=>s+u.load,0);r.normalCount=r.primary.length;});
+  buses.forEach(b=>{b.normalLoad=b.roomIds.reduce((s,r)=>s+rooms[r].normalLoad,0);});
+
+  const failState=Array.from({length:numRooms},(_,fid)=>{
+    const loads=new Float64Array(rooms.map(r=>r.normalLoad));
+    const counts=new Uint32Array(rooms.map(r=>r.normalCount));
+    const lostLoad=rooms[fid].primary.filter(u=>u.feedType==='single').reduce((s,u)=>s+u.load,0);
+    const lostCount=rooms[fid].primary.filter(u=>u.feedType==='single').length;
+    loads[fid]=0;counts[fid]=0;
+    rooms[fid].primary.filter(u=>u.feedType==='dual').forEach(u=>{loads[u.secRoom]+=u.load;counts[u.secRoom]+=1;});
+    return{loads,counts,lostLoad,lostCount};
+  });
+
+  const normalLoads=rooms.map(r=>r.normalLoad);
+  const maxNorm=Math.max(...normalLoads),minNorm=Math.min(...normalLoads);
+  const avgNorm=normalLoads.reduce((s,v)=>s+v,0)/numRooms;
+  const totalLoad=units.reduce((s,u)=>s+u.load,0);
+  let gMaxFail=0,gMaxFailRoom=-1,gWorstSrc=-1;
+  for(let fid=0;fid<numRooms;fid++){const fl=failState[fid].loads;for(let x=0;x<numRooms;x++){if(x!==fid&&fl[x]>gMaxFail){gMaxFail=fl[x];gMaxFailRoom=x;gWorstSrc=fid;}}}
+
+  const configTypicos=computeConfigTypicos(rooms,eqTypes);
+  D={mode:'dist',numRooms,numBuses,rooms,buses,units,eqTypes,failState,totalLoad,avgNorm,minNorm,maxNorm,gMaxFail,gMaxFailRoom,gWorstSrc,topo:TOPO_NAMES[numBuses]||`${numBuses}-bus`,configTypicos};
+  renderDist();
+}
+
+/* ══ ALGORITMO BLOCO REDUNDANTE ══════════════════════════════
+   N salas de trabalho + 1 sala bloco (última: id=N)
+   Todos os standbys DUAL → bloco
+   Em falha de sala X: bloco assume toda carga de X
+   Bloco sizing = max(work room loads)
+═══════════════════════════════════════════════════════════ */
+function calcBloco(eqTypes){
+  const workRooms=parseInt(document.getElementById('workRooms').value)||4;
+  if(workRooms<1){alert('Mínimo 1 sala de trabalho.');return}
+  const numRooms=workRooms+1; // last = bloco
+  const blocoId=workRooms;
+
+  const rooms=Array.from({length:numRooms},(_,i)=>({
+    id:i, isBloco:i===blocoId, primary:[], standby:[], normalLoad:0, normalCount:0
+  }));
+
+  const units=[];
+  eqTypes.forEach(eq=>{for(let i=0;i<eq.qty;i++) units.push({id:units.length,type:eq.name,idx:i+1,load:eq.load,feedType:eq.feedType,sis:eq.sis,priRoom:-1,secRoom:blocoId});});
+  units.sort((a,b)=>b.load-a.load);
+
+  // Fase 1: distribuir primários pelas salas de trabalho (greedy)
+  const priLoad=new Float64Array(workRooms);
+  const sisUsedPri=new Set();
+  units.forEach(unit=>{
+    let best=0;
+    if(unit.sis){
+      best=-1;
+      for(let r=0;r<workRooms;r++){if(sisUsedPri.has(r))continue;if(best===-1||priLoad[r]<priLoad[best])best=r;}
+      if(best===-1){best=0;for(let r=1;r<workRooms;r++) if(priLoad[r]<priLoad[best]) best=r;}
+      sisUsedPri.add(best);
+    } else {
+      for(let r=1;r<workRooms;r++) if(priLoad[r]<priLoad[best]) best=r;
+    }
+    unit.priRoom=best; priLoad[best]+=unit.load; rooms[best].primary.push(unit);
+    // Standby DUAL vai para o bloco
+    if(unit.feedType==='dual') rooms[blocoId].standby.push(unit);
+  });
+
+  rooms.forEach(r=>{r.normalLoad=r.primary.reduce((s,u)=>s+u.load,0);r.normalCount=r.primary.length;});
+
+  // Bloco sempre tem load=0 em operação normal
+  const blocoCapacity=Math.max(...rooms.slice(0,workRooms).map(r=>r.normalLoad));
+  const totalLoad=units.reduce((s,u)=>s+u.load,0);
+  const workLoads=rooms.slice(0,workRooms).map(r=>r.normalLoad);
+  const avgNorm=workLoads.reduce((s,v)=>s+v,0)/workRooms;
+  const maxNorm=Math.max(...workLoads),minNorm=Math.min(...workLoads);
+
+  // Failure: sala X falha → bloco assume toda carga de X
+  // Perda: SINGLE de X
+  const failState=Array.from({length:workRooms},(_,fid)=>{
+    const newLoad=rooms[fid].normalLoad; // bloco assume este valor
+    const dualCount=rooms[fid].primary.filter(u=>u.feedType==='dual').length;
+    const lostLoad=rooms[fid].primary.filter(u=>u.feedType==='single').reduce((s,u)=>s+u.load,0);
+    const lostCount=rooms[fid].primary.filter(u=>u.feedType==='single').length;
+    return{blocoLoad:newLoad,dualCount,lostLoad,lostCount};
+  });
+
+  const configTypicos=computeConfigTypicos(rooms.slice(0,workRooms),eqTypes);
+  D={mode:'bloco',numRooms,workRooms,blocoId,rooms,units,eqTypes,failState,totalLoad,avgNorm,minNorm,maxNorm,blocoCapacity,configTypicos};
+  renderBloco();
+}
+
+/* ══ UTIL ════════════════════════════════════════════════════ */
+function computeConfigTypicos(rooms,eqTypes){
+  const sigs=rooms.map(room=>eqTypes.map(eq=>room.primary.filter(u=>u.type===eq.name).length).join('|'));
+  const sigMap={},sigOrder=[];
+  sigs.forEach(sig=>{if(!(sig in sigMap)){sigMap[sig]=sigOrder.length+1;sigOrder.push(sig);}});
+  const roomTypico=sigs.map(sig=>sigMap[sig]);
+  const counts={},roomLists={};
+  roomTypico.forEach((t,rid)=>{counts[t]=(counts[t]||0)+1;if(!roomLists[t])roomLists[t]=[];roomLists[t].push(rid);});
+  const configs={};
+  sigOrder.forEach((sig,i)=>{const t=i+1;configs[t]={id:t,pCounts:eqTypes.map((_,ei)=>parseInt(sig.split('|')[ei])),count:counts[t],rooms:roomLists[t]};});
+  return{roomTypico,configs,numTypicos:sigOrder.length};
+}
+
+function worstFailure(d){
+  return d.rooms.map((_,rid)=>{
+    let mx=d.rooms[rid].normalLoad;
+    for(let fid=0;fid<d.numRooms;fid++) if(fid!==rid) mx=Math.max(mx,d.failState[fid].loads[rid]);
+    return mx;
+  });
+}
+
+function showTab(btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+}
+function showEqSub(btn,idx){
+  const pane=btn.closest('.tab-pane');
+  pane.querySelectorAll('.stab-btn').forEach(b=>b.classList.remove('active'));
+  pane.querySelectorAll('.stab-pane').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(`eqst-${idx}`).classList.add('active');
+}
+
+/* ══ RENDER DISTRIBUÍDO ══════════════════════════════════════ */
+function renderDist(){
+  document.getElementById('placeholder').style.display='none';
+  document.getElementById('resContent').style.display='block';
+  document.getElementById('exportBtn').style.display='inline-block';
+  const d=D;
+  document.getElementById('statsBar').innerHTML=`
+    <div class="stat-card"><div class="sv blue">${d.numRooms}</div><div class="sl">Salas</div></div>
+    <div class="stat-card"><div class="sv" style="color:${TI_COLORS[0]};font-size:13px">${d.topo}</div><div class="sl">${d.numBuses} Típicos</div></div>
+    <div class="stat-card"><div class="sv amber">${d.units.length}</div><div class="sl">Equipamentos</div></div>
+    <div class="stat-card"><div class="sv">${d.totalLoad.toFixed(0)}</div><div class="sl">Total kW</div></div>
+    <div class="stat-card"><div class="sv green">${d.avgNorm.toFixed(1)}</div><div class="sl">Média/Sala</div></div>
+    <div class="stat-card"><div class="sv">${d.minNorm.toFixed(0)}–${d.maxNorm.toFixed(0)}</div><div class="sl">Min–Máx kW</div></div>
+    <div class="stat-card"><div class="sv red">${d.gMaxFail.toFixed(0)}</div><div class="sl">Pior Falha kW</div></div>
+    <div class="stat-card"><div class="sv" style="color:#555">${d.configTypicos.numTypicos}</div><div class="sl">Conf. Típicas</div></div>`;
+  document.getElementById('tabsBar').innerHTML=`
+    <button class="tab-btn active" data-tab="summary"   onclick="showTab(this)">📊 Resumo</button>
+    <button class="tab-btn"        data-tab="dist"      onclick="showTab(this)">📐 Distribuição</button>
+    <button class="tab-btn"        data-tab="loads"     onclick="showTab(this)">⚖ Cargas</button>
+    <button class="tab-btn"        data-tab="failure"   onclick="showTab(this)">⚠ Falha</button>
+    <button class="tab-btn"        data-tab="equipment" onclick="showTab(this)">🔌 Equipamentos</button>
+    <button class="tab-btn"        data-tab="matrix"    onclick="showTab(this)">📋 Matriz</button>
+    <button class="tab-btn"        data-tab="mmx"       onclick="showTab(this)">✏️ Matriz Manual</button>`;
+  document.getElementById('tabsContent').innerHTML=`
+    <div class="tab-pane active" id="tab-summary"></div>
+    <div class="tab-pane"        id="tab-dist"></div>
+    <div class="tab-pane"        id="tab-loads"></div>
+    <div class="tab-pane"        id="tab-failure"></div>
+    <div class="tab-pane"        id="tab-equipment"></div>
+    <div class="tab-pane"        id="tab-matrix"></div>
+    <div class="tab-pane"        id="tab-mmx"></div>`;
+  renderDistSummary();renderDistDist();renderDistLoads();renderDistFailSetup();renderEquipment('dist');renderMatrix('dist');renderManualMatrix();
+}
+
+function renderDistSummary(){
+  const d=D;
+  const wf=worstFailure(d);
+  const wi=d.rooms.map((_,rid)=>{let mx=d.rooms[rid].normalLoad,s=-1,ec=0;for(let f=0;f<d.numRooms;f++){if(f===rid)continue;const fl=d.failState[f].loads[rid];if(fl>mx){mx=fl;s=f;ec=d.failState[f].counts[rid]-d.rooms[rid].normalCount;}}return{maxLoad:mx,srcId:s,extraCnt:Math.max(0,ec)};});
+  const we=d.rooms.map((_,rid)=>{let me=0,dest=-1;const fs=d.failState[rid];for(let x=0;x<d.numRooms;x++){if(x===rid)continue;const ex=fs.loads[x]-d.rooms[x].normalLoad;if(ex>me){me=ex;dest=x;}}return{maxExtra:me,destId:dest};});
+  const maxBar=Math.max(d.maxNorm,d.gMaxFail)*1.05;
+  const wfMax=wi.reduce((m,_,i)=>wi[i].maxLoad>wi[m].maxLoad?i:m,0);
+  const ct=d.configTypicos;
+  let h=`<div class="info-box">⚡ <strong>Distribuído Redundante</strong> · DUAL: standby disperso, cada falha redistribui para múltiplas salas · SINGLE: perdido · SIS: sala única por unidade.</div>
+  <div class="tw"><table class="tbl"><thead><tr>
+    <th>Sala</th><th class="c">Típico</th><th class="c">Conf.</th>
+    <th class="c">Pri.</th><th class="c">Stb.</th><th class="r">Normal kW</th>
+    <th class="c">Se falhar→</th><th class="c">Maior impacto<br>recebido de</th>
+    <th class="c">+Eq.</th><th class="r">Máx Falha kW</th><th>Normal vs Falha</th>
+  </tr></thead><tbody>`;
+  d.rooms.forEach((room,rid)=>{
+    const bus=d.buses[room.busId],imp=wi[rid],exp=we[rid],confN=ct.roomTypico[rid];
+    const isW=(rid===wfMax),over=imp.maxLoad>room.normalLoad*1.3;
+    const nW=Math.max(2,(room.normalLoad/maxBar*110)).toFixed(0);
+    const fW=Math.max(2,(imp.maxLoad/maxBar*110)).toFixed(0);
+    const hasSis=room.primary.some(u=>u.sis);
+    const expL=exp.destId>=0?`<span style="font-family:var(--mono);font-size:11px;font-weight:700;color:${d.buses[d.rooms[exp.destId].busId].color}">ER ${exp.destId+1}</span><br><span style="font-size:9px;color:var(--dim)">+${exp.maxExtra.toFixed(1)}kW</span>`:'<span style="color:var(--dim)">—</span>';
+    const srcL=imp.srcId>=0?`<span style="font-family:var(--mono);font-size:11px;font-weight:700;color:${d.buses[d.rooms[imp.srcId].busId].color}">ER ${imp.srcId+1}</span>`:'<span style="color:var(--dim)">—</span>';
+    h+=`<tr${isW?' style="background:#fff8f0"':''}>
+      <td style="font-family:var(--mono);font-size:11px;font-weight:700">${hasSis?'<span style="color:var(--teal)">●</span> ':''}ER ${rid+1}</td>
+      <td style="text-align:center"><span style="color:${bus.color};background:${bus.color}18;padding:2px 6px;border-radius:4px;font-weight:800;font-size:11px">${bus.name}</span></td>
+      <td style="text-align:center"><span style="background:#e0efff;color:var(--accent);padding:2px 6px;border-radius:4px;font-size:10px;font-weight:800">C${confN}</span></td>
+      <td style="text-align:center;font-family:var(--mono);font-weight:700">${room.normalCount}</td>
+      <td style="text-align:center;font-family:var(--mono);color:var(--dim)">${room.standby.length}</td>
+      <td style="text-align:right;color:var(--green);font-family:var(--mono);font-weight:700">${room.normalLoad.toFixed(1)}</td>
+      <td style="text-align:center;font-size:11px">${expL}</td>
+      <td style="text-align:center;font-size:11px">${srcL}</td>
+      <td style="text-align:center;font-family:var(--mono)">${imp.extraCnt>0?`<span style="color:var(--red);font-weight:700">+${imp.extraCnt}</span>`:'—'}</td>
+      <td style="text-align:right;font-family:var(--mono);font-weight:700;color:${over?'var(--red)':'var(--amber)'}">${imp.maxLoad.toFixed(1)}</td>
+      <td><div class="mb-w"><div class="mb-r"><span class="mb-l">Normal</span><div class="mb n" style="width:${nW}px"></div><span class="mb-v">${room.normalLoad.toFixed(0)}</span></div><div class="mb-r"><span class="mb-l">Falha</span><div class="mb ${over?'ov':'f'}" style="width:${fW}px"></div><span class="mb-v">${imp.maxLoad.toFixed(0)}</span></div></div></td>
+    </tr>`;
+  });
+  const tot=d.rooms.reduce((s,r)=>s+r.normalLoad,0);
+  h+=`</tbody><tfoot><tr><td colspan="3" style="font-size:9px;text-transform:uppercase;color:var(--dim)">TOTAL</td><td style="text-align:center;font-family:var(--mono)">${d.units.length}</td><td style="text-align:center;font-family:var(--mono)">${d.units.filter(u=>u.feedType==='dual').length}</td><td style="text-align:right;font-family:var(--mono);color:var(--green)">${tot.toFixed(1)}</td><td colspan="3"></td><td style="text-align:right;font-family:var(--mono);color:var(--red)">${d.gMaxFail.toFixed(1)}</td><td></td></tr></tfoot></table></div>`;
+  if(d.gWorstSrc>=0){
+    const src=d.rooms[d.gWorstSrc],dst=d.rooms[d.gMaxFailRoom];
+    const sb=d.buses[src.busId],db=d.buses[dst.busId];
+    const extra=d.gMaxFail-dst.normalLoad,ec=d.failState[d.gWorstSrc].counts[d.gMaxFailRoom]-dst.normalCount;
+    h+=`<div class="danger-box" style="margin-top:12px">⚠ <strong>Pior cenário (falha única):</strong> ER ${src.id+1} <span style="color:${sb.color}">(${sb.name})</span> → ER ${dst.id+1} <span style="color:${db.color}">(${db.name})</span> absorve <strong>+${ec} equip.</strong>: ${dst.normalLoad.toFixed(1)}→<strong>${d.gMaxFail.toFixed(1)} kW</strong> (+${extra.toFixed(1)}kW · +${dst.normalLoad>0?(extra/dst.normalLoad*100).toFixed(0):100}%)</div>`;
+  }
+  document.getElementById('tab-summary').innerHTML=h;
+}
+
+function renderDistDist(){
+  const d=D;
+  let h=`<div class="legend">${d.buses.map(b=>`<div class="leg"><div class="leg-dot" style="background:${b.color}"></div>${b.fullName}·${b.roomIds.length}salas</div>`).join('')}<div class="leg"><div class="leg-dot" style="background:var(--accent)"></div>PRI</div><div class="leg"><div class="leg-dot" style="background:var(--amber)"></div>STB</div><div class="leg"><div class="leg-dot" style="background:var(--teal)"></div>● SIS</div></div>`;
+  d.buses.forEach(bus=>{
+    h+=`<div class="bus-sec"><div class="bus-hdr"><div class="bus-badge" style="background:${bus.color}18;border:1px solid ${bus.color}55"><div class="bus-dot" style="background:${bus.color}"></div><span style="color:${bus.color}">${bus.fullName}</span></div><span style="font-size:11px;color:var(--dim);font-family:var(--mono)">${bus.roomIds.length} salas · ${bus.normalLoad.toFixed(1)} kW</span></div><div class="rg">`;
+    bus.roomIds.forEach(rid=>{
+      const room=d.rooms[rid],confN=d.configTypicos.roomTypico[rid];
+      const priRows=room.primary.map(u=>`<div class="frow"><span class="fn${u.sis?' sis':''}">${u.sis?'●':''} ${u.type} #${u.idx}</span><span class="fl ${u.feedType==='dual'?'p':'sg'}">${u.feedType==='dual'?'PRI':'SGL'}</span><span class="fkw">${u.load.toFixed(1)}kW</span></div>`).join('');
+      const stbRows=room.standby.map(u=>`<div class="frow" style="opacity:.5"><span class="fn" style="color:var(--dim)">${u.type} #${u.idx}</span><span class="fl s">STB</span><span class="fkw">0kW</span></div>`).join('');
+      h+=`<div class="rcard"><div class="rch"><span class="rch-n">ER ${rid+1}</span><span class="rch-t" style="background:${bus.color}18;color:${bus.color}">${bus.name}</span><span style="font-size:9px;background:#e0efff;color:var(--accent);padding:1px 4px;border-radius:3px;font-weight:700">C${confN}</span></div><div class="rcb">${priRows}${stbRows}</div><div class="rcf"><span class="rcfl">${room.normalCount}pri·${room.standby.length}stb</span><span class="rcfv" style="color:${bus.color}">${room.normalLoad.toFixed(1)}kW</span></div></div>`;
+    });
+    h+=`</div></div>`;
+  });
+  document.getElementById('tab-dist').innerHTML=h;
+}
+
+function renderDistLoads(){
+  const d=D;
+  const wf=worstFailure(d);
+  const maxBar=Math.max(d.maxNorm,d.gMaxFail)*1.05;
+  const order=d.rooms.map((_,i)=>i).sort((a,b)=>wf[b]-wf[a]);
+  let h=`<div class="legend"><div class="leg"><div class="leg-dot" style="background:var(--accent)"></div>Normal</div><div class="leg"><div class="leg-dot" style="background:var(--amber)"></div>Pior Falha</div></div><div class="lch">`;
+  order.forEach(rid=>{
+    const room=d.rooms[rid],bus=d.buses[room.busId],w=wf[rid];
+    const nW=Math.max(2,(room.normalLoad/maxBar*290)).toFixed(0),fW=Math.max(2,(w/maxBar*290)).toFixed(0);
+    const over=w>room.normalLoad*1.3;
+    h+=`<div class="lch-row"><div class="lch-lbl" style="color:${bus.color}">ER${rid+1} ${bus.name}</div><div class="lch-bars"><div class="lch-br"><div class="lch-b" style="width:${nW}px;background:var(--accent)"></div><span class="lch-v">${room.normalLoad.toFixed(1)}kW·${room.normalCount}eq</span></div><div class="lch-br"><div class="lch-b" style="width:${fW}px;background:${over?'var(--red)':'var(--amber)'}"></div><span class="lch-v" style="color:${over?'var(--red)':'var(--amber)'}">${w.toFixed(1)}kW</span></div></div></div>`;
+  });
+  h+=`</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:7px;margin:14px 0">`;
+  d.buses.forEach(bus=>{
+    const busWF=Math.max(...bus.roomIds.map(r=>wf[r]));
+    h+=`<div style="background:var(--surface);border:1.5px solid ${bus.color}55;border-left:4px solid ${bus.color};border-radius:var(--r);padding:9px;box-shadow:var(--sh)"><div style="font-weight:900;color:${bus.color};font-size:12px;letter-spacing:1px;margin-bottom:6px">${bus.fullName}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-family:var(--mono);font-size:11px"><div><div style="color:var(--dim);font-size:9px;text-transform:uppercase">Salas</div><strong>${bus.roomIds.length}</strong></div><div><div style="color:var(--dim);font-size:9px;text-transform:uppercase">Total</div><strong style="color:var(--accent)">${bus.normalLoad.toFixed(1)}kW</strong></div><div><div style="color:var(--dim);font-size:9px;text-transform:uppercase">Média</div><strong style="color:var(--green)">${(bus.normalLoad/bus.roomIds.length).toFixed(1)}kW</strong></div><div><div style="color:var(--dim);font-size:9px;text-transform:uppercase">Pior Falha</div><strong style="color:var(--amber)">${busWF.toFixed(1)}kW</strong></div></div></div>`;
+  });
+  h+=`</div><table class="tbl"><thead><tr><th>Sala</th><th>Típico</th><th class="c">Pri.</th><th class="c">Stb.</th><th class="r">Normal kW</th><th class="r">Pior Falha kW</th><th class="r">Δ kW</th><th class="r">Δ %</th></tr></thead><tbody>`;
+  order.forEach(rid=>{
+    const room=d.rooms[rid],bus=d.buses[room.busId],w=wf[rid],delta=w-room.normalLoad,pct=room.normalLoad>0?(delta/room.normalLoad*100).toFixed(0):0,hi=delta>d.avgNorm*0.4;
+    h+=`<tr><td style="font-family:var(--mono);font-weight:700">ER ${rid+1}</td><td><span style="color:${bus.color};font-weight:800;font-family:var(--mono)">${bus.name}</span></td><td style="text-align:center;font-family:var(--mono)">${room.normalCount}</td><td style="text-align:center;font-family:var(--mono);color:var(--dim)">${room.standby.length}</td><td style="text-align:right;color:var(--green);font-weight:700">${room.normalLoad.toFixed(2)}</td><td style="text-align:right;color:${hi?'var(--red)':'var(--amber)'};font-weight:700">${w.toFixed(2)}</td><td style="text-align:right;color:${hi?'var(--red)':'var(--green)'}">+${delta.toFixed(2)}</td><td style="text-align:right;color:${hi?'var(--red)':'var(--green)'}">+${pct}%</td></tr>`;
+  });
+  h+=`</tbody></table>`;
+  document.getElementById('tab-loads').innerHTML=h;
+}
+
+function renderDistFailSetup(){
+  const d=D;
+  let h=`<div style="margin-bottom:6px;font-size:10px;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase">Selecione a sala em falha (falha única):</div><div class="room-btns">`;
+  d.rooms.forEach(room=>{const bus=d.buses[room.busId];h+=`<button class="rbtn" id="rb-${room.id}" onclick="simFail(${room.id})" style="border-color:${bus.color}44;color:${bus.color}99">ER ${room.id+1}</button>`;});
+  h+=`</div><div id="failResult"></div>`;
+  document.getElementById('tab-failure').innerHTML=h;
+}
+
+function simFail(fid){
+  const d=D;
+  document.querySelectorAll('.rbtn').forEach(b=>b.classList.remove('sel'));
+  document.getElementById(`rb-${fid}`).classList.add('sel');
+  const fRoom=d.rooms[fid],fBus=d.buses[fRoom.busId],fs=d.failState[fid];
+  const activeLoads=Array.from(fs.loads).filter((_,i)=>i!==fid);
+  const maxFL=activeLoads.length?Math.max(...activeLoads):0;
+  const maxBar=Math.max(d.maxNorm,maxFL)*1.05;
+  const dualPri=fRoom.primary.filter(u=>u.feedType==='dual');
+  const singlePri=fRoom.primary.filter(u=>u.feedType==='single');
+  // Count how many distinct rooms receive standby from this failure
+  const affectedRooms=new Set(dualPri.map(u=>u.secRoom));
+  let h=`<div class="warn-box">⚠ <strong>ER ${fid+1} (${fBus.fullName}) — EM FALHA</strong><br>
+    ${dualPri.length} equip. DUAL redistribuídos para <strong>${affectedRooms.size} salas distintas</strong> ·
+    ${singlePri.length>0?`<strong style="color:var(--red)">${singlePri.length} SINGLE PERDIDOS (${fs.lostLoad.toFixed(1)} kW)</strong> · `:''}
+    Carga máx resultante: <strong>${maxFL.toFixed(1)} kW</strong></div>`;
+  if(singlePri.length>0) h+=`<div class="danger-box">⚡ Perdidos: ${singlePri.map(u=>`${u.type}#${u.idx}(${u.load}kW)`).join(', ')}</div>`;
+  h+=`<div class="legend"><div class="leg"><div class="leg-dot" style="background:var(--accent)"></div>Normal</div><div class="leg"><div class="leg-dot" style="background:var(--amber)"></div>Em Falha</div><div class="leg"><div class="leg-dot" style="background:var(--red)"></div>+30%</div></div>`;
+  d.buses.forEach(bus=>{
+    h+=`<div class="fsec"><div class="fhdr2"><div class="bus-badge" style="background:${bus.color}15;border:1px solid ${bus.color}44"><div class="bus-dot" style="background:${bus.color}"></div><span style="color:${bus.color}">${bus.fullName}</span></div></div>`;
+    bus.roomIds.forEach(rid=>{
+      const room=d.rooms[rid];
+      if(rid===fid){h+=`<div class="frow2 failed"><div class="flbl" style="color:var(--red)">ER ${rid+1} ✕</div><div class="fbars" style="border-color:#fcc"><span style="font-size:11px;color:var(--red)">EM FALHA · ${room.normalLoad.toFixed(1)}kW · ${dualPri.length} dual → ${affectedRooms.size} salas · ${singlePri.length} single perdidos</span></div></div>`;return;}
+      const failLoad=fs.loads[rid],ec=fs.counts[rid]-room.normalCount,delta=failLoad-room.normalLoad,over=failLoad>room.normalLoad*1.3,fc=over?'var(--red)':'var(--amber)';
+      const nW=Math.max(2,(room.normalLoad/maxBar*225)).toFixed(0),fW=Math.max(2,(failLoad/maxBar*225)).toFixed(0);
+      h+=`<div class="frow2"><div class="flbl" style="color:${bus.color}">ER ${rid+1}</div><div class="fbars"><div class="fbr"><span class="fbl">Normal</span><div class="fbar2" style="width:${nW}px;background:var(--accent)"></div><span class="fbv">${room.normalLoad.toFixed(1)}kW·${room.normalCount}eq</span></div><div class="fbr"><span class="fbl">Falha</span><div class="fbar2" style="width:${fW}px;background:${fc}"></div><span class="fbv">${failLoad.toFixed(1)}kW</span>${ec>0?`<span class="fbd ${over?'hi':''}">+${delta.toFixed(1)}kW</span><span class="fbc ${over?'hi':''}">+${ec}eq</span>`:''}</div></div></div>`;
+    });
+    h+=`</div>`;
+  });
+  document.getElementById('failResult').innerHTML=h;
+}
+
+/* ══ RENDER BLOCO REDUNDANTE ════════════════════════════════ */
+function renderBloco(){
+  document.getElementById('placeholder').style.display='none';
+  document.getElementById('resContent').style.display='block';
+  document.getElementById('exportBtn').style.display='inline-block';
+  const d=D;
+  document.getElementById('statsBar').innerHTML=`
+    <div class="stat-card"><div class="sv blue">${d.workRooms}</div><div class="sl">Salas Trabalho</div></div>
+    <div class="stat-card"><div class="sv" style="color:#2a5070;font-size:13px">BLOCO</div><div class="sl">1 Reserva</div></div>
+    <div class="stat-card"><div class="sv amber">${d.units.length}</div><div class="sl">Equipamentos</div></div>
+    <div class="stat-card"><div class="sv">${d.totalLoad.toFixed(0)}</div><div class="sl">Total kW</div></div>
+    <div class="stat-card"><div class="sv green">${d.avgNorm.toFixed(1)}</div><div class="sl">Média/Sala</div></div>
+    <div class="stat-card"><div class="sv">${d.minNorm.toFixed(0)}–${d.maxNorm.toFixed(0)}</div><div class="sl">Min–Máx kW</div></div>
+    <div class="stat-card"><div class="sv red">${d.blocoCapacity.toFixed(0)}</div><div class="sl">Cap. Bloco kW</div></div>`;
+  document.getElementById('tabsBar').innerHTML=`
+    <button class="tab-btn active" data-tab="bloco-view" onclick="showTab(this)">🏢 Bloco Reserva</button>
+    <button class="tab-btn"        data-tab="equipment"  onclick="showTab(this)">🔌 Equipamentos</button>
+    <button class="tab-btn"        data-tab="matrix"     onclick="showTab(this)">📋 Matriz</button>
+    <button class="tab-btn"        data-tab="mmx"        onclick="showTab(this)">✏️ Matriz Manual</button>`;
+  document.getElementById('tabsContent').innerHTML=`
+    <div class="tab-pane active" id="tab-bloco-view"></div>
+    <div class="tab-pane"        id="tab-equipment"></div>
+    <div class="tab-pane"        id="tab-matrix"></div>
+    <div class="tab-pane"        id="tab-mmx"></div>`;
+  renderBlocoView();renderEquipment('bloco');renderMatrix('bloco');renderManualMatrix();
+}
+
+function renderBlocoView(){
+  const d=D;
+  const sisSalas=new Set(d.units.filter(u=>u.sis).map(u=>u.priRoom));
+  let h=`<div class="bloco-spare-banner">
+    <div class="bloco-spare-icon">🔒</div>
+    <div><div class="bloco-spare-title">Sala Bloco Reserva — ER ${d.blocoId+1}</div>
+    <div class="bloco-spare-sub">${d.units.filter(u=>u.feedType==='dual').length} standbys prontos · 0 kW em operação normal · falha única</div></div>
+    <div class="bloco-spare-kw"><div class="kw-val">${d.blocoCapacity.toFixed(1)}</div><div class="kw-lbl">kW capacidade necessária</div></div>
+  </div>`;
+
+  // Tabela de falha por sala
+  h+=`<div class="info-box">Em falha de qualquer sala de trabalho, o bloco reserva assume <strong>100%</strong> dos circuitos DUAL. Equipamentos SINGLE são perdidos.</div>`;
+  h+=`<div class="tw"><table class="tbl" style="margin-bottom:16px"><thead><tr>
+    <th>Sala</th><th class="c">Conf.</th><th class="c">Equip. Primários</th>
+    <th class="r">Carga Normal kW</th><th class="r">Bloco assume kW</th>
+    <th class="c">SINGLE perdidos</th><th class="r">kW perdido</th>
+    <th class="c">Status</th>
+  </tr></thead><tbody>`;
+  d.rooms.slice(0,d.workRooms).forEach((room,rid)=>{
+    const fs=d.failState[rid];
+    const confN=d.configTypicos.roomTypico[rid];
+    const hasSis=sisSalas.has(rid);
+    const over=fs.blocoLoad>d.blocoCapacity*0.95;
+    h+=`<tr>
+      <td style="font-family:var(--mono);font-weight:700">${hasSis?'<span style="color:var(--teal)">●</span> ':''}ER ${rid+1}</td>
+      <td style="text-align:center"><span style="background:#e0efff;color:var(--accent);padding:2px 6px;border-radius:4px;font-size:10px;font-weight:800">C${confN}</span></td>
+      <td style="text-align:center;font-family:var(--mono)">${room.normalCount}</td>
+      <td style="text-align:right;color:var(--green);font-family:var(--mono);font-weight:700">${room.normalLoad.toFixed(1)}</td>
+      <td style="text-align:right;font-family:var(--mono);font-weight:700;color:${over?'var(--red)':'var(--amber)'}">${fs.blocoLoad.toFixed(1)}</td>
+      <td style="text-align:center;font-family:var(--mono);color:${fs.lostCount>0?'var(--red)':'var(--dim)'}">${fs.lostCount>0?fs.lostCount:'—'}</td>
+      <td style="text-align:right;font-family:var(--mono);color:${fs.lostLoad>0?'var(--red)':'var(--dim)'}">${fs.lostLoad>0?fs.lostLoad.toFixed(1):'—'}</td>
+      <td style="text-align:center"><span style="background:${over?'#ffeaea':'#e8fff4'};color:${over?'var(--red)':'var(--green)'};padding:2px 7px;border-radius:4px;font-size:10px;font-weight:800">${over?'⚠ REVISAR':'✓ OK'}</span></td>
+    </tr>`;
+  });
+  h+=`</tbody></table></div>`;
+
+  // Cards das salas de trabalho
+  h+=`<div style="font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:9px">SALAS DE TRABALHO</div><div class="bloco-grid">`;
+  d.rooms.slice(0,d.workRooms).forEach((room,rid)=>{
+    const confN=d.configTypicos.roomTypico[rid];
+    const priRows=room.primary.map(u=>`<div class="frow"><span class="fn${u.sis?' sis':''}">${u.sis?'●':''} ${u.type} #${u.idx}</span><span class="fl ${u.feedType==='dual'?'p':'sg'}">${u.feedType==='dual'?'PRI':'SGL'}</span><span class="fkw">${u.load.toFixed(1)}kW</span></div>`).join('');
+    h+=`<div class="rcard"><div class="rch"><span class="rch-n">ER ${rid+1}</span><span style="font-size:9px;background:#e0efff;color:var(--accent);padding:1px 4px;border-radius:3px;font-weight:700">C${confN}</span></div><div class="rcb">${priRows||'<span style="font-size:11px;color:var(--dim)">—</span>'}</div><div class="rcf"><span class="rcfl">${room.normalCount} primários</span><span class="rcfv" style="color:var(--accent)">${room.normalLoad.toFixed(1)}kW</span></div></div>`;
+  });
+  // Bloco card
+  h+=`<div class="rcard spare"><div class="rch"><span class="rch-n" style="color:#2a5070">ER ${d.blocoId+1} 🔒</span><span style="font-size:9px;background:#2a507018;color:#2a5070;padding:1px 5px;border-radius:3px;font-weight:800">BLOCO</span></div><div class="rcb"><span style="font-size:11px;color:#2a5070">Sala reserva<br>${d.units.filter(u=>u.feedType==='dual').length} standbys DUAL prontos<br>0 kW normal</span></div><div class="rcf"><span class="rcfl">Capacidade req.</span><span class="rcfv" style="color:#2a5070">${d.blocoCapacity.toFixed(1)}kW</span></div></div>`;
+  h+=`</div>`;
+  document.getElementById('tab-bloco-view').innerHTML=h;
+}
+
+/* ══ EQUIPAMENTOS (comum) ══════════════════════════════════ */
+function renderEquipment(mode){
+  const d=D;
+  const activeTypes=d.eqTypes.filter(eq=>d.units.some(u=>u.type===eq.name));
+  if(!activeTypes.length){document.getElementById('tab-equipment').innerHTML='<p style="color:var(--dim);padding:20px">Nenhum equipamento.</p>';return;}
+  const btns=activeTypes.map((eq,i)=>`<button class="stab-btn${i===0?' active':''}" onclick="showEqSub(this,${i})">${eq.name} <span style="font-size:9px;color:var(--dim)">(${eq.qty})</span></button>`).join('');
+  const panes=activeTypes.map((eq,i)=>{
+    const eqUnits=d.units.filter(u=>u.type===eq.name);
+    const rows=eqUnits.map(u=>{
+      const pri=d.rooms[u.priRoom];
+      const priLabel=mode==='dist'?d.buses[pri.busId].name:'Trabalho';
+      const priColor=mode==='dist'?d.buses[pri.busId].color:'#0077bb';
+      if(u.feedType==='dual'){
+        const secLabel=mode==='dist'?d.buses[d.rooms[u.secRoom].busId].name:'BLOCO';
+        const secColor=mode==='dist'?d.buses[d.rooms[u.secRoom].busId].color:'#2a5070';
+        return `<tr><td style="font-family:var(--mono);font-weight:700">${u.sis?'<span style="color:var(--teal)">●</span> ':''} ${u.type} ${u.idx}</td><td style="text-align:center;font-family:var(--mono)">${u.load}</td><td style="text-align:center"><span class="ft dual" style="pointer-events:none;display:inline-block">⚡ DUAL</span></td><td><span style="color:${priColor};font-weight:700;font-family:var(--mono)">ER ${u.priRoom+1}</span></td><td style="text-align:center"><span style="color:${priColor};background:${priColor}18;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:800">${priLabel}</span></td><td><span style="color:${secColor};font-weight:700;font-family:var(--mono)">ER ${u.secRoom+1}</span></td><td style="text-align:center"><span style="color:${secColor};background:${secColor}18;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:800">${secLabel}</span></td></tr>`;
+      } else {
+        return `<tr><td style="font-family:var(--mono);font-weight:700">${u.sis?'<span style="color:var(--teal)">●</span> ':''} ${u.type} ${u.idx}</td><td style="text-align:center;font-family:var(--mono)">${u.load}</td><td style="text-align:center"><span class="ft single" style="pointer-events:none;display:inline-block">○ SINGLE</span></td><td><span style="color:${priColor};font-weight:700;font-family:var(--mono)">ER ${u.priRoom+1}</span></td><td style="text-align:center"><span style="color:${priColor};background:${priColor}18;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:800">${priLabel}</span></td><td style="color:var(--dim);font-style:italic">— sem standby —</td><td>—</td></tr>`;
+      }
+    }).join('');
+    return `<div class="stab-pane${i===0?' active':''}" id="eqst-${i}">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;padding:7px 11px;background:var(--surf2);border-radius:var(--r);flex-wrap:wrap">
+        <span style="font-size:15px;font-weight:900;color:var(--bright)">${eq.name}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--dim)">${eq.qty} un · ${eq.load}kW/un · ${(eq.qty*eq.load).toFixed(1)}kW total</span>
+        <span class="ft ${eq.feedType}" style="pointer-events:none;display:inline-block">${eq.feedType==='dual'?'⚡ DUAL':'○ SINGLE'}</span>
+        ${eq.sis?'<span style="color:var(--teal);font-size:11px;font-weight:800">● SIS — Sala Única</span>':''}
+      </div>
+      <div class="tw"><table class="tbl"><thead><tr><th>Unidade</th><th class="c">kW</th><th class="c">Alim.</th><th>Sala Primária</th><th class="c">Típico Pri.</th><th>Sala Standby</th><th class="c">Típico Stb.</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </div>`;
+  }).join('');
+  document.getElementById('tab-equipment').innerHTML=`<div class="stabs">${btns}</div>${panes}`;
+}
+
+/* ══ MATRIZ (comum para os dois modos) ═════════════════════ */
+function renderMatrix(mode){
+  const d=D;
+  const et=d.eqTypes;
+  const workRooms=mode==='bloco'?d.rooms.slice(0,d.workRooms):d.rooms;
+  const ct=d.configTypicos;
+  const mx=workRooms.map(room=>et.map(eq=>({p:room.primary.filter(u=>u.type===eq.name).length,s:room.standby.filter(u=>u.type===eq.name).length})));
+  const colTotP=et.map((_,ei)=>workRooms.reduce((s,_,ri)=>s+mx[ri][ei].p,0));
+  const colTotS=et.map((_,ei)=>workRooms.reduce((s,_,ri)=>s+mx[ri][ei].s,0));
+
+  let h=`<div class="info-box" style="margin-bottom:11px"><strong>P</strong>=Primário(100%) · <strong>S</strong>=Standby${mode==='bloco'?' (todos no bloco)':''} · <strong>C</strong>=Conf. típica</div>
+  <div class="mx-wrap"><table class="mx">
+  <thead>
+    <tr class="r1">
+      <th class="h-id" rowspan="2">ER</th>
+      ${mode==='dist'?'<th class="h-ti" rowspan="2">Típico</th>':''}
+      <th class="h-cn" rowspan="2">Conf.</th>
+      ${et.map(eq=>`<th class="h-eq" colspan="2" style="min-width:88px">${eq.name}<br><span style="font-size:7px;font-weight:400">${eq.load}kW·${eq.feedType==='dual'?'DUAL':'SGL'}${eq.sis?'·SIS':''}</span></th>`).join('')}
+      <th class="h-tot" colspan="${mode==='dist'?3:2}">TOTAIS</th>
+    </tr>
+    <tr class="r2">
+      ${et.map(()=>'<th class="h-p">P</th><th class="h-s">S</th>').join('')}
+      <th class="h-tn">Normal kW</th>
+      ${mode==='dist'?'<th class="h-tf">Pior Falha kW</th>':''}
+      <th class="h-tt">Total kW</th>
+    </tr>
+  </thead><tbody>`;
+
+  workRooms.forEach((room,ri)=>{
+    const wf=mode==='dist'?worstFailure(d)[room.id]:d.failState[ri]?.blocoLoad||0;
+    const hi=mode==='dist'&&wf>d.avgNorm*1.5;
+    const confN=ct.roomTypico[ri];
+    const tipico=mode==='dist'?d.buses[room.busId]:'';
+    h+=`<tr><td class="left" style="font-size:10px;color:var(--dim);font-family:var(--mono)">ER ${room.id+1}</td>
+      ${mode==='dist'?`<td class="left" style="color:${tipico.color};font-weight:800;font-size:11px">${tipico.name}</td>`:''}
+      <td class="left cconf">C${confN}</td>`;
+    et.forEach((_,ei)=>{const{p,s}=mx[ri][ei];h+=`<td class="${p>0?'cp':'c0'}">${p>0?p:'—'}</td><td class="${s>0?'cs':'c0'}">${s>0?s:'—'}</td>`;});
+    h+=`<td class="cn">${room.normalLoad.toFixed(1)}</td>`;
+    if(mode==='dist') h+=`<td class="cf">${wf.toFixed(1)}</td>`;
+    h+=`<td class="ctot${hi?' hi':''}">${room.normalLoad.toFixed(1)}</td></tr>`;
+  });
+
+  // Bloco row (modo bloco)
+  if(mode==='bloco'){
+    const blocoRoom=d.rooms[d.blocoId];
+    const blocoMx=et.map(eq=>({p:0,s:blocoRoom.standby.filter(u=>u.type===eq.name).length}));
+    h+=`<tr class="mxspare"><td class="left" style="font-size:10px;color:#2a5070;font-family:var(--mono);font-weight:700">ER ${d.blocoId+1}</td><td class="left" style="color:#2a5070;font-weight:900;font-size:10px;font-family:var(--disp)">BLOCO</td>`;
+    et.forEach((_,ei)=>{const s=blocoMx[ei].s;h+=`<td class="c0">—</td><td class="${s>0?'cs':'c0'}">${s>0?s:'—'}</td>`;});
+    h+=`<td class="cn">0.0</td><td class="ctot" style="color:#2a5070">${d.blocoCapacity.toFixed(1)}</td></tr>`;
+  }
+
+  const totNorm=workRooms.reduce((s,r)=>s+r.normalLoad,0);
+  const gFail=mode==='dist'?d.gMaxFail:d.blocoCapacity;
+  h+=`<tr class="mxtot"><td class="left" colspan="${mode==='dist'?3:2}" style="font-family:var(--disp);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)">SOMA TOTAL</td>`;
+  et.forEach((_,ei)=>{h+=`<td class="cp">${colTotP[ei]||'—'}</td><td class="cs">${colTotS[ei]||'—'}</td>`;});
+  h+=`<td class="cn">${totNorm.toFixed(1)}</td>`;
+  if(mode==='dist') h+=`<td class="cf">${gFail.toFixed(1)}</td>`;
+  h+=`<td class="ctot">${totNorm.toFixed(1)}</td></tr>`;
+  h+=`</tbody></table></div>`;
+
+  // Configurações típicas
+  h+=`<div style="margin-top:16px;font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:9px">CONFIGURAÇÕES TÍPICAS — ${ct.numTypicos} padrão${ct.numTypicos>1?'s':''} distinto${ct.numTypicos>1?'s':''}</div><div class="tconf-grid">`;
+  Object.values(ct.configs).forEach(conf=>{
+    const roomsStr=conf.rooms.slice(0,8).map(r=>`ER${r+1}`).join(', ')+(conf.rooms.length>8?` +${conf.rooms.length-8}`:'');
+    const eqDesc=et.map((eq,ei)=>conf.pCounts[ei]>0?`${eq.name}: <strong>${conf.pCounts[ei]}P</strong>`:'').filter(Boolean).join(' · ')||'<em style="color:var(--dim)">Sem primários</em>';
+    const totKW=et.reduce((s,eq,ei)=>s+conf.pCounts[ei]*eq.load,0);
+    h+=`<div class="tconf-card"><div class="tconf-hdr">C${conf.id}<span class="tconf-cnt">${conf.count} sala${conf.count>1?'s':''}</span></div><div class="tconf-rooms">${roomsStr}</div><div class="tconf-eq">${eqDesc}<br><span style="color:var(--green);font-family:var(--mono);font-size:11px;font-weight:700">${totKW.toFixed(1)} kW</span></div></div>`;
+  });
+  h+=`</div>`;
+  document.getElementById('tab-matrix').innerHTML=h;
+}
+
+/* ══ MATRIZ MANUAL ══════════════════════════════════════════
+   Tabela editável: cada célula = quantos primários daquele tipo naquela sala.
+   Auto-redistribui a coluna ao editar. Botão "Atualizar" reconstrói D.
+═══════════════════════════════════════════════════════════ */
+function renderManualMatrix(){
+  const d=D; if(!d) return;
+  const et=d.eqTypes;
+  const rooms=d.mode==='bloco'?d.rooms.slice(0,d.workRooms):d.rooms;
+  const nr=rooms.length, ne=et.length;
+
+  if(!manualMx||manualMx.length!==nr||manualMx[0].length!==ne){
+    manualMx=rooms.map(function(room){
+      return et.map(function(eq){return room.primary.filter(function(u){return u.type===eq.name;}).length;});
+    });
+  }
+
+  // Construção do HTML sem template literals aninhadas
+  var h='';
+  h+='<div class="info-box">Edite livremente os valores de primários por sala. Ao alterar uma célula, as demais da mesma coluna redistribuem automaticamente para manter o total. Clique em <strong>Atualizar Distribuição</strong> para aplicar e recalcular os standbys.</div>';
+  h+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">';
+  h+='<button onclick="applyManualMatrix()" style="padding:9px 22px;background:linear-gradient(135deg,var(--accent),#005a8f);border:none;color:#fff;font-family:var(--disp);font-size:14px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;border-radius:var(--r);cursor:pointer;box-shadow:0 3px 12px rgba(0,119,187,.35)">⚡ Atualizar Distribuição</button>';
+  h+='<button onclick="resetManualMatrix()" style="padding:9px 16px;background:none;border:1.5px solid var(--border2);color:var(--dim);font-family:var(--disp);font-size:13px;font-weight:700;border-radius:var(--r);cursor:pointer">↺ Restaurar Original</button>';
+  h+='<span id="mmx-status" style="font-size:12px;color:var(--dim)"></span>';
+  h+='</div>';
+
+  h+='<div class="mx-wrap" style="max-height:calc(100vh - 260px)">';
+  h+='<table class="mx" id="mmx-table"><thead>';
+
+  // Linha 1 do header
+  h+='<tr class="r1">';
+  h+='<th class="h-id" rowspan="2">ER</th>';
+  if(d.mode==='dist') h+='<th class="h-ti" rowspan="2">Típico</th>';
+  for(var ei=0;ei<ne;ei++){
+    h+='<th class="h-eq" style="min-width:90px">'+et[ei].name+'<br><span style="font-size:7px;font-weight:400">'+et[ei].load+'kW&middot;'+(et[ei].feedType==='dual'?'DUAL':'SGL')+'</span></th>';
+  }
+  h+='<th class="h-tn" rowspan="2">Total kW</th>';
+  h+='</tr>';
+
+  // Linha 2 do header (totais por coluna)
+  h+='<tr class="r2">';
+  for(var ei=0;ei<ne;ei++){
+    h+='<th class="h-p" style="font-size:9px">Primários<br><span style="color:var(--dim)">(total: '+et[ei].qty+')</span></th>';
+  }
+  h+='</tr>';
+  h+='</thead><tbody>';
+
+  // Linhas de dados
+  for(var ri=0;ri<nr;ri++){
+    var room=rooms[ri];
+    var rowKw=0;
+    for(var ei=0;ei<ne;ei++) rowKw+=manualMx[ri][ei]*et[ei].load;
+    h+='<tr>';
+    h+='<td class="left" style="font-size:10px;color:var(--dim);font-family:var(--mono)">ER '+(room.id+1)+'</td>';
+    if(d.mode==='dist'){
+      var bus=d.buses[room.busId];
+      h+='<td class="left" style="color:'+bus.color+';font-weight:800;font-size:11px">'+bus.name+'</td>';
+    }
+    for(var ei=0;ei<ne;ei++){
+      var v=manualMx[ri][ei];
+      var cellCls=v>0?'cp':'c0';
+      var borderCol=v>0?'#b0cfee':'#cad9e8';
+      var bgCol=v>0?'#e8f3ff':'#fafafa';
+      var textCol=v>0?'var(--accent)':'var(--dim)';
+      h+='<td class="'+cellCls+'" style="padding:2px 4px">';
+      h+='<input type="number" id="mmx-'+ri+'-'+ei+'" value="'+v+'" min="0" max="'+et[ei].qty+'"';
+      h+=' style="width:58px;font-family:var(--mono);font-size:12px;font-weight:700;text-align:center;';
+      h+='border:1.5px solid '+borderCol+';border-radius:5px;padding:4px 3px;';
+      h+='background:'+bgCol+';color:'+textCol+';outline:none;transition:all .2s"';
+      h+=' oninput="onMmCell('+ri+','+ei+',this)"';
+      h+=' onfocus="this.style.borderColor=\'var(--accent)\';this.style.boxShadow=\'0 0 0 3px rgba(0,119,187,.12)\'"';
+      h+=' onblur="refreshMmxInput('+ri+','+ei+')">';
+      h+='</td>';
+    }
+    h+='<td class="cn" id="mmx-kw-'+ri+'">'+rowKw.toFixed(1)+'</td>';
+    h+='</tr>';
+  }
+
+  // Linha de totais
+  var colTotals=[];
+  for(var ei=0;ei<ne;ei++){
+    var tot=0;for(var ri=0;ri<nr;ri++) tot+=manualMx[ri][ei];
+    colTotals.push(tot);
+  }
+  var totKw=0;
+  for(var ri=0;ri<nr;ri++) for(var ei=0;ei<ne;ei++) totKw+=manualMx[ri][ei]*et[ei].load;
+
+  h+='<tr class="mxtot">';
+  h+='<td class="left" colspan="'+(d.mode==='dist'?2:1)+'" style="font-family:var(--disp);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)">TOTAL ATRIBUÍDO</td>';
+  for(var ei=0;ei<ne;ei++){
+    var tot=colTotals[ei],req=et[ei].qty,ok=(tot===req);
+    h+='<td id="mmx-tot-'+ei+'" class="'+(ok?'cn':'ctot hi')+'" style="font-weight:800;font-family:var(--mono)">'+tot+'/'+req+'</td>';
+  }
+  h+='<td class="cn" id="mmx-tot-kw">'+totKw.toFixed(1)+'</td>';
+  h+='</tr>';
+
+  h+='</tbody></table></div>';
+  document.getElementById('tab-mmx').innerHTML=h;
+  updateMmxStatus();
+}
+
+// Restaura estilo visual de um input após edição
+function refreshMmxInput(ri,ei){
+  var inp=document.getElementById('mmx-'+ri+'-'+ei);
+  if(!inp) return;
+  var v=manualMx[ri][ei];
+  inp.style.borderColor=v>0?'#b0cfee':'#cad9e8';
+  inp.style.background=v>0?'#e8f3ff':'#fafafa';
+  inp.style.color=v>0?'var(--accent)':'var(--dim)';
+  inp.style.boxShadow='none';
+}
+
+function onMmCell(ri,ei,inp){
+  const d=D;
+  const et=d.eqTypes;
+  const rooms=d.mode==='bloco'?d.rooms.slice(0,d.workRooms):d.rooms;
+  const nr=rooms.length;
+  const eqTotal=et[ei].qty;
+
+  const newVal=Math.max(0,Math.min(parseInt(inp.value)||0,eqTotal));
+  const oldVal=manualMx[ri][ei];
+  const delta=newVal-oldVal;
+  if(delta===0){inp.value=newVal;return;}
+
+  manualMx[ri][ei]=newVal;
+
+  if(delta>0){
+    // Precisa reduzir outros em delta total — tira dos maiores primeiro
+    let remaining=delta;
+    const others=[];
+    for(let r=0;r<nr;r++) if(r!==ri) others.push(r);
+    others.sort((a,b)=>manualMx[b][ei]-manualMx[a][ei]);
+    for(const r of others){
+      if(remaining<=0) break;
+      const take=Math.min(remaining,manualMx[r][ei]);
+      manualMx[r][ei]-=take;
+      remaining-=take;
+    }
+    // Se não deu pra tirar suficiente, limita o valor desta célula
+    if(remaining>0) manualMx[ri][ei]=newVal-remaining;
+  } else {
+    // Liberou unidades (-delta) — distribui nos menores primeiro
+    let freed=-delta;
+    const others=[];
+    for(let r=0;r<nr;r++) if(r!==ri) others.push(r);
+    others.sort((a,b)=>manualMx[a][ei]-manualMx[b][ei]);
+    let pass=0;
+    while(freed>0&&pass<nr){
+      for(const r of others){
+        if(freed<=0) break;
+        manualMx[r][ei]++;
+        freed--;
+      }
+      pass++;
+    }
+  }
+
+  // Atualiza todos os inputs desta coluna
+  for(let r=0;r<nr;r++){
+    const inp2=document.getElementById(`mmx-${r}-${ei}`);
+    if(inp2) inp2.value=manualMx[r][ei];
+    // Atualiza kW da linha
+    const rooms2=d.mode==='bloco'?d.rooms.slice(0,d.workRooms):d.rooms;
+    const rowKw=et.reduce((s,eq,ei2)=>s+manualMx[r][ei2]*eq.load,0);
+    const kwEl=document.getElementById(`mmx-kw-${r}`);
+    if(kwEl) kwEl.textContent=rowKw.toFixed(1);
+  }
+  // Atualiza total da coluna
+  const tot=manualMx.reduce((s,r)=>s+r[ei],0);
+  const req=et[ei].qty,ok=tot===req;
+  const totEl=document.getElementById(`mmx-tot-${ei}`);
+  if(totEl){totEl.textContent=`${tot}/${req}`;totEl.className=ok?'cn':'ctot hi';}
+  // Atualiza kW total
+  const totKw=document.getElementById('mmx-tot-kw');
+  if(totKw){
+    const rooms2=d.mode==='bloco'?d.rooms.slice(0,d.workRooms):d.rooms;
+    totKw.textContent=rooms2.reduce((_s,_r,ri2)=>_s+et.reduce((s2,eq,ei2)=>s2+manualMx[ri2][ei2]*eq.load,0),0).toFixed(1);
+  }
+  updateMmxStatus();
+}
+
+function updateMmxStatus(){
+  const d=D; if(!d) return;
+  const et=d.eqTypes;
+  const rooms=d.mode==='bloco'?d.rooms.slice(0,d.workRooms):d.rooms;
+  const allOk=et.every((_,ei)=>manualMx.reduce((s,r)=>s+r[ei],0)===et[ei].qty);
+  const el=document.getElementById('mmx-status');
+  if(!el) return;
+  el.innerHTML=allOk
+    ?'<span style="color:var(--green);font-weight:700">✓ Totais corretos — pronto para atualizar</span>'
+    :'<span style="color:var(--amber);font-weight:700">⚠ Totais divergentes — redistribuição necessária</span>';
+}
+
+function resetManualMatrix(){
+  const d=D; if(!d) return;
+  const rooms=d.mode==='bloco'?d.rooms.slice(0,d.workRooms):d.rooms;
+  manualMx=rooms.map(room=>d.eqTypes.map(eq=>room.primary.filter(u=>u.type===eq.name).length));
+  renderManualMatrix();
+}
+
+function applyManualMatrix(){
+  const d=D; if(!d) return;
+  const et=d.eqTypes;
+  const rooms=d.mode==='bloco'?d.rooms.slice(0,d.workRooms):d.rooms;
+  const nr=rooms.length;
+
+  // Valida totais
+  const bad=et.filter((_,ei)=>manualMx.reduce((s,r)=>s+r[ei],0)!==et[ei].qty);
+  if(bad.length){
+    // Auto-corrige: adiciona/remove do maior/menor para igualar
+    bad.forEach((_,i)=>{
+      const ei=et.indexOf(bad[i]);
+      let diff=et[ei].qty-manualMx.reduce((s,r)=>s+r[ei],0);
+      const rIdxs=Array.from({length:nr},(_,r)=>r).sort((a,b)=>diff>0?manualMx[a][ei]-manualMx[b][ei]:manualMx[b][ei]-manualMx[a][ei]);
+      for(const r of rIdxs){if(diff===0)break;if(diff>0){manualMx[r][ei]++;diff--;}else{if(manualMx[r][ei]>0){manualMx[r][ei]--;diff++;}}}
+    });
+  }
+
+  // Reconstrói units com base no manualMx
+  const newUnits=[];
+  et.forEach((eq,ei)=>{
+    let idx=1;
+    rooms.forEach((room,ri)=>{
+      for(let k=0;k<manualMx[ri][ei];k++){
+        newUnits.push({id:newUnits.length,type:eq.name,idx:idx++,load:eq.load,feedType:eq.feedType,sis:eq.sis,priRoom:room.id,secRoom:-1});
+      }
+    });
+  });
+
+  // Zera primários e standbys
+  d.rooms.forEach(r=>{r.primary=[];r.standby=[];r.normalLoad=0;r.normalCount=0;});
+  newUnits.forEach(u=>{d.rooms[u.priRoom].primary.push(u);});
+
+  // Recalcula standbys com mesma lógica dispersão
+  if(d.mode==='dist'){
+    const secLoad=new Float64Array(d.numRooms);
+    const priToSec=Array.from({length:d.numRooms},()=>new Uint16Array(d.numRooms));
+    const sisUsedSec=new Set();
+    newUnits.filter(u=>u.feedType==='dual').forEach(unit=>{
+      const priT=d.rooms[unit.priRoom].busId;
+      if(unit.sis){
+        let best=-1;
+        for(let r=0;r<d.numRooms;r++){if(d.rooms[r].busId===priT||sisUsedSec.has(r))continue;if(best===-1||secLoad[r]<secLoad[best])best=r;}
+        if(best===-1){best=-1;let bc=Infinity,bl=Infinity;for(let r=0;r<d.numRooms;r++){if(d.rooms[r].busId===priT)continue;const c=priToSec[unit.priRoom][r],l=secLoad[r];if(c<bc||(c===bc&&l<bl)){bc=c;bl=l;best=r;}}}
+        sisUsedSec.add(best);unit.secRoom=best;secLoad[best]+=unit.load;priToSec[unit.priRoom][best]++;d.rooms[best].standby.push(unit);
+      }else{
+        let best=-1,bc=Infinity,bl=Infinity;
+        for(let r=0;r<d.numRooms;r++){if(d.rooms[r].busId===priT)continue;const c=priToSec[unit.priRoom][r],l=secLoad[r];if(c<bc||(c===bc&&l<bl)){bc=c;bl=l;best=r;}}
+        unit.secRoom=best;secLoad[best]+=unit.load;priToSec[unit.priRoom][best]++;d.rooms[best].standby.push(unit);
+      }
+    });
+  } else {
+    // Bloco: todos standbys vão para o bloco
+    newUnits.filter(u=>u.feedType==='dual').forEach(u=>{u.secRoom=d.blocoId;d.rooms[d.blocoId].standby.push(u);});
+  }
+
+  d.units=newUnits;
+  d.rooms.forEach(r=>{r.normalLoad=r.primary.reduce((s,u)=>s+u.load,0);r.normalCount=r.primary.length;});
+  if(d.mode==='dist'){
+    d.buses.forEach(b=>{b.normalLoad=b.roomIds.reduce((s,r)=>s+d.rooms[r].normalLoad,0);});
+    // Recalcula failState
+    d.failState=Array.from({length:d.numRooms},(_,fid)=>{
+      const loads=new Float64Array(d.rooms.map(r=>r.normalLoad));
+      const counts=new Uint32Array(d.rooms.map(r=>r.normalCount));
+      loads[fid]=0;counts[fid]=0;
+      d.rooms[fid].primary.filter(u=>u.feedType==='dual').forEach(u=>{loads[u.secRoom]+=u.load;counts[u.secRoom]+=1;});
+      const lostLoad=d.rooms[fid].primary.filter(u=>u.feedType==='single').reduce((s,u)=>s+u.load,0);
+      const lostCount=d.rooms[fid].primary.filter(u=>u.feedType==='single').length;
+      return{loads,counts,lostLoad,lostCount};
+    });
+    const nl=d.rooms.map(r=>r.normalLoad);
+    d.maxNorm=Math.max(...nl);d.minNorm=Math.min(...nl);d.avgNorm=nl.reduce((s,v)=>s+v,0)/d.numRooms;
+    d.totalLoad=newUnits.reduce((s,u)=>s+u.load,0);
+    let gMaxFail=0,gMaxFailRoom=-1,gWorstSrc=-1;
+    for(let fid=0;fid<d.numRooms;fid++){const fl=d.failState[fid].loads;for(let x=0;x<d.numRooms;x++){if(x!==fid&&fl[x]>gMaxFail){gMaxFail=fl[x];gMaxFailRoom=x;gWorstSrc=fid;}}}
+    d.gMaxFail=gMaxFail;d.gMaxFailRoom=gMaxFailRoom;d.gWorstSrc=gWorstSrc;
+  } else {
+    const wl=d.rooms.slice(0,d.workRooms).map(r=>r.normalLoad);
+    d.blocoCapacity=Math.max(...wl);d.maxNorm=Math.max(...wl);d.minNorm=Math.min(...wl);
+    d.avgNorm=wl.reduce((s,v)=>s+v,0)/d.workRooms;d.totalLoad=newUnits.reduce((s,u)=>s+u.load,0);
+    d.failState=Array.from({length:d.workRooms},(_,fid)=>({
+      blocoLoad:d.rooms[fid].normalLoad,
+      dualCount:d.rooms[fid].primary.filter(u=>u.feedType==='dual').length,
+      lostLoad:d.rooms[fid].primary.filter(u=>u.feedType==='single').reduce((s,u)=>s+u.load,0),
+      lostCount:d.rooms[fid].primary.filter(u=>u.feedType==='single').length
+    }));
+  }
+  d.configTypicos=computeConfigTypicos(d.mode==='bloco'?d.rooms.slice(0,d.workRooms):d.rooms,d.eqTypes);
+  // Re-render all tabs (mantém Matriz Manual com estado atual)
+  if(d.mode==='dist'){renderDistSummary();renderDistDist();renderDistLoads();renderDistFailSetup();renderEquipment('dist');renderMatrix('dist');}
+  else{renderBlocoView();renderEquipment('bloco');renderMatrix('bloco');}
+  renderManualMatrix();
+  // Feedback visual
+  const st=document.getElementById('mmx-status');
+  if(st) st.innerHTML='<span style="color:var(--green);font-weight:700;font-size:13px">✅ Distribuição atualizada com sucesso!</span>';
+}
+
+/* ══ EXPORT EXCEL ══════════════════════════════════════════ */
+function exportExcel(){
+  if(!D){alert('Calcule primeiro.');return}
+  if(typeof XLSX==='undefined'){alert('Biblioteca XLSX não carregada.');return}
+  const d=D,wb=XLSX.utils.book_new();
+  // Equipamentos
+  const s1=[['#','Tipo','kW/un','Alimentação','SIS','Sala Pri.','Sala Stb.']];
+  d.units.forEach(u=>{s1.push([u.idx,u.type,u.load,u.feedType.toUpperCase(),u.sis?'SIM':'NÃO',`ER ${u.priRoom+1}`,u.secRoom>=0?`ER ${u.secRoom+1}`:'—']);});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s1),'Equipamentos');
+  // Resumo salas
+  const workRooms=d.mode==='bloco'?d.rooms.slice(0,d.workRooms):d.rooms;
+  const s2=[d.mode==='dist'?['Sala','Típico','Conf.','Pri.','Stb.','Normal kW','Pior Falha kW']:['Sala','Conf.','Pri.','Normal kW','Bloco assume kW','SINGLE perdidos']];
+  workRooms.forEach((room,ri)=>{
+    if(d.mode==='dist'){const bus=d.buses[room.busId],wf=worstFailure(d)[room.id];s2.push([`ER ${room.id+1}`,bus.fullName,`C${d.configTypicos.roomTypico[ri]}`,room.normalCount,room.standby.length,parseFloat(room.normalLoad.toFixed(2)),parseFloat(wf.toFixed(2))]);}
+    else {const fs=d.failState[ri];s2.push([`ER ${room.id+1}`,`C${d.configTypicos.roomTypico[ri]}`,room.normalCount,parseFloat(room.normalLoad.toFixed(2)),parseFloat(fs.blocoLoad.toFixed(2)),fs.lostCount]);}
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s2),'Resumo Salas');
+  // Matriz
+  const mxH=['ER',...d.eqTypes.flatMap(eq=>[`${eq.name} P`,`${eq.name} S`]),'Normal kW'];
+  const s3=[mxH];
+  workRooms.forEach((room,ri)=>{s3.push([`ER ${room.id+1}`,...d.eqTypes.flatMap(eq=>[room.primary.filter(u=>u.type===eq.name).length,room.standby.filter(u=>u.type===eq.name).length]),parseFloat(room.normalLoad.toFixed(2))]);});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s3),'Matriz');
+  XLSX.writeFile(wb,`DC_${d.mode==='dist'?d.topo:'Bloco'}_${d.mode==='dist'?d.numRooms:d.workRooms}salas.xlsx`);
+}
+
+/* ══ SALVAR / CARREGAR ═════════════════════════════════════ */
+function saveProject(){
+  const cfg={version:4,mode:currentMode,numRooms:parseInt(document.getElementById('numRooms').value)||28,numBuses:parseInt(document.getElementById('topology').value)||4,workRooms:parseInt(document.getElementById('workRooms').value)||4,equipment:[]};
+  document.querySelectorAll('#eqBody tr').forEach(tr=>{
+    const[n,q,l]=tr.querySelectorAll('input');const btn=tr.querySelector('.ft');const sis=tr.querySelector('.sis-toggle').classList.contains('on');
+    cfg.equipment.push({name:n.value.trim(),qty:parseInt(q.value)||0,load:parseFloat(l.value)||0,feedType:btn.classList.contains('dual')?'dual':'single',sis});
+  });
+  const blob=new Blob([JSON.stringify(cfg,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`DC_Projeto_v4.json`;a.click();URL.revokeObjectURL(a.href);
+}
+
+function loadProject(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=evt=>{
+    try{
+      const cfg=JSON.parse(evt.target.result);
+      if(!cfg.equipment)throw new Error('Formato inválido');
+      setMode(cfg.mode||'dist');
+      if(cfg.numRooms) document.getElementById('numRooms').value=cfg.numRooms;
+      if(cfg.numBuses) document.getElementById('topology').value=cfg.numBuses;
+      if(cfg.workRooms) document.getElementById('workRooms').value=cfg.workRooms;
+      document.getElementById('eqBody').innerHTML='';
+      cfg.equipment.forEach(eq=>addRow(eq.name,eq.qty,eq.load,eq.feedType||'dual',eq.sis||false));
+      e.target.value='';
+      setTimeout(calculate,100);
+    }catch(err){alert('Erro ao carregar: '+err.message);}
+  };
+  reader.readAsText(file);
+}
+
+init();
+</script>
+</body>
+</html>
